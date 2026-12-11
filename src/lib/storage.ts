@@ -1,0 +1,85 @@
+import { GENERAL_CHECK, GENERAL_QS, PROCEDURES } from '../data/content'
+
+export interface Custom { id: string; t: string }
+export interface State {
+  proc: string | null
+  done: Record<string, true>
+  qsel: Record<string, true>
+  customChecks: Custom[]
+  customQs: Custom[]
+  surgeryDate: string // yyyy-mm-dd or ''
+  largeText: boolean
+}
+
+export const STORAGE_KEY = 'readyforsurgery-v2'
+const LEGACY_KEY = 'readyforsurgery-v1' // static v0 site; migrated on first load
+const MAX_CUSTOM = 50
+
+export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false })
+
+const KNOWN_IDS = new Set<string>([
+  ...GENERAL_CHECK.map((c) => c.id), ...GENERAL_QS.map((q) => q.id),
+  ...PROCEDURES.flatMap((p) => [...p.check.map((c) => c.id), ...p.qs.map((q) => q.id)]),
+])
+const isCustomId = (id: string) => /^[mu][a-z0-9]{4,24}$/.test(id)
+const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
+
+function customs(v: unknown, prefix: 'm' | 'u', max: number): Custom[] {
+  if (!Array.isArray(v)) return []
+  const out: Custom[] = []
+  for (const c of v) {
+    if (!c || typeof c !== 'object') continue
+    const { id, t } = c as Record<string, unknown>
+    if (typeof id === 'string' && id.startsWith(prefix) && isCustomId(id) && typeof t === 'string' && t.trim()) out.push({ id, t: t.slice(0, max) })
+    if (out.length >= MAX_CUSTOM) break
+  }
+  return out
+}
+
+/** Accepts untrusted input and returns only well-formed fields. */
+export function sanitise(raw: unknown): State {
+  const s = emptyState()
+  if (!raw || typeof raw !== 'object') return s
+  const r = raw as Record<string, unknown>
+  s.proc = PROCEDURES.some((p) => p.id === r.proc) ? (r.proc as string) : null
+  s.customChecks = customs(r.customChecks, 'm', 140)
+  s.customQs = customs(r.customQs, 'u', 200)
+  const allowed = new Set([...KNOWN_IDS, ...s.customChecks.map((c) => c.id), ...s.customQs.map((c) => c.id)])
+  for (const key of ['done', 'qsel'] as const) {
+    const m = r[key]
+    if (m && typeof m === 'object') for (const [k, v] of Object.entries(m)) if (v && allowed.has(k)) s[key][k] = true
+  }
+  s.surgeryDate = isDate(r.surgeryDate) ? r.surgeryDate : ''
+  s.largeText = r.largeText === true
+  return s
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>
+const safe = (): Store | undefined => { try { return window.localStorage } catch { return undefined } }
+
+export function loadState(st: Store | undefined = safe()): State {
+  try {
+    const raw = st?.getItem(STORAGE_KEY) ?? st?.getItem(LEGACY_KEY)
+    return raw ? sanitise(JSON.parse(raw)) : emptyState()
+  } catch { return emptyState() }
+}
+export function saveState(s: State, st: Store | undefined = safe()): void {
+  try { st?.setItem(STORAGE_KEY, JSON.stringify(s)) } catch { /* keep working in memory */ }
+}
+
+export const newId = (p: 'm' | 'u') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+
+export function localDate(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+export function daysUntil(iso: string, today = new Date()): number {
+  const [y, m, d] = iso.split('-').map(Number)
+  const a = Date.UTC(y, m - 1, d)
+  const b = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  return Math.round((a - b) / 86_400_000)
+}
