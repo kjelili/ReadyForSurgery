@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, PROCEDURES, SOURCES, procedureById, type Tip } from './data/content'
+import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, PROCEDURES, SAFETY_EASY, SOURCES, procedureById, type Tip } from './data/content'
+import { leafletsFor, loadHospital, telHref, type Hospital } from './lib/hospital'
+import { speak, speechSupported, stopSpeaking } from './lib/speech'
 import { Icon } from './Icon'
 import { buildIcs, planReminders } from './lib/ics'
 import { daysUntil, emptyState, formatDate, loadState, localDate, newId, saveState, type State } from './lib/storage'
@@ -30,6 +32,22 @@ export default function App() {
 
   useEffect(() => { saveState(s) }, [s])
   useEffect(() => { document.documentElement.dataset.size = s.largeText ? 'large' : 'normal' }, [s.largeText])
+  const [hospital, setHospital] = useState<Hospital | null>(null)
+  const [speaking, setSpeaking] = useState<string | null>(null)
+  const canSpeak = speechSupported()
+  useEffect(() => { loadHospital().then(setHospital) }, [])
+  useEffect(() => {
+    if (!hospital?.colour) return
+    const r = document.documentElement.style
+    r.setProperty('--brand', hospital.colour); r.setProperty('--brand-2', hospital.colour)
+  }, [hospital])
+  useEffect(() => () => stopSpeaking(), [])
+  const listen = (id: string, text: string) => {
+    if (speaking === id) { stopSpeaking(); setSpeaking(null); return }
+    if (speak(text, () => setSpeaking((cur) => (cur === id ? null : cur)))) setSpeaking(id)
+  }
+  const listenProps = { canSpeak, speaking, listen, easy: s.easyRead }
+  const offered = hospital?.procedures ? PROCEDURES.filter((p) => hospital.procedures!.includes(p.id)) : PROCEDURES
   useEffect(() => {
     const on = () => setRoute((prev) => { const n = routeFromHash(); if (n !== prev) window.scrollTo(0, 0); return n })
     addEventListener('hashchange', on)
@@ -75,7 +93,7 @@ export default function App() {
     setBusy(true)
     try {
       const { buildPlan } = await import('./lib/pdf')
-      download(`my-surgery-preparation-${today}.pdf`, buildPlan(s).output('blob'))
+      download(`my-surgery-preparation-${today}.pdf`, buildPlan(s, new Date(), hospital).output('blob'))
       setToast('Your plan has been downloaded.')
     } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
   }
@@ -89,13 +107,22 @@ export default function App() {
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header className="top">
-        <div className="wrap">
+        <div className="wrap tools">
           <a className="logo" href="#"><span className="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="m6 12.5 4 4 8-9" stroke="#fff" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></span>ReadyForSurgery</a>
           <button type="button" className="size" aria-pressed={s.largeText} onClick={() => setS((p) => ({ ...p, largeText: !p.largeText }))}>
             <span aria-hidden="true">A<span className="big">A</span></span> {s.largeText ? 'Smaller text' : 'Larger text'}
           </button>
+          <button type="button" className="size" aria-pressed={s.easyRead} onClick={() => setS((p) => ({ ...p, easyRead: !p.easyRead }))}>
+            {s.easyRead ? 'Standard wording' : 'Easy read'}
+          </button>
         </div>
       </header>
+      {hospital && (
+        <div className="provider"><div className="wrap">
+          {hospital.logo && <img src={hospital.logo} alt="" height={32} />}
+          <span>Information for patients of <strong>{hospital.name}</strong></span>
+        </div></div>
+      )}
 
       {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : (
         <>
@@ -109,19 +136,26 @@ export default function App() {
 
           <main id="main" className="wrap" tabIndex={-1}>
             <section className="safety" aria-labelledby="h-safe">
-              <h2 id="h-safe"><Icon name="alert" /> Read this first</h2>
-              <ul>
-                <li>This is general information. It doesn't replace advice from your own doctors. <strong>Always follow your hospital's instructions</strong>, especially about eating, drinking and medicines before your operation.</li>
-                <li><strong>Don't stop or change any medicine</strong> unless your doctor, nurse or pharmacist tells you to.</li>
-                <li>If your symptoms get worse while you wait, contact your GP or hospital team, or get help from <a href="https://111.nhs.uk/" rel="noopener noreferrer" target="_blank">NHS 111</a> (call 111). In an emergency, call <strong>999</strong>.</li>
-              </ul>
+              <div className="sec-top">
+                <h2 id="h-safe"><Icon name="alert" /> Read this first</h2>
+                <ListenButton id="safety" label="Read this first" text={(s.easyRead ? SAFETY_EASY : SAFETY_FULL).join(' ')} {...listenProps} />
+              </div>
+              {s.easyRead ? (
+                <ul className="easy">{SAFETY_EASY.map((t) => <li key={t}>{t}</li>)}</ul>
+              ) : (
+                <ul>
+                  <li>This is general information. It doesn't replace advice from your own doctors. <strong>Always follow your hospital's instructions</strong>, especially about eating, drinking and medicines before your operation.</li>
+                  <li><strong>Don't stop or change any medicine</strong> unless your doctor, nurse or pharmacist tells you to.</li>
+                  <li>If your symptoms get worse while you wait, contact your GP or hospital team, or get help from <a href="https://111.nhs.uk/" rel="noopener noreferrer" target="_blank">NHS 111</a> (call 111). In an emergency, call <strong>999</strong>.</li>
+                </ul>
+              )}
             </section>
 
             <section className="card" aria-labelledby="h-proc">
               <h2 id="h-proc"><span className="step">1</span> Which operation are you waiting for?</h2>
               <p className="sub">Not listed? Choose "Other planned surgery". The general advice applies to almost everyone.</p>
               <div className="procs" role="group" aria-labelledby="h-proc">
-                {PROCEDURES.map((p) => (
+                {offered.map((p) => (
                   <button key={p.id} type="button" aria-pressed={s.proc === p.id} onClick={() => pick(p.id)}>
                     <strong>{p.n}</strong><span>{p.s}</span>
                   </button>
@@ -141,11 +175,13 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div role="tabpanel" id="pan-gen" aria-labelledby="tab-gen" hidden={tab !== 'gen'}><Tips tips={GENERAL} /></div>
+              <div role="tabpanel" id="pan-gen" aria-labelledby="tab-gen" hidden={tab !== 'gen'}><Tips tips={GENERAL} {...listenProps} /></div>
               <div role="tabpanel" id="pan-proc" aria-labelledby="tab-proc" hidden={tab !== 'proc'}>
-                {proc ? <Tips tips={proc.tips} /> : <p className="sub">Choose your operation in step 1.</p>}
+                {proc ? <Tips tips={proc.tips} {...listenProps} /> : <p className="sub">Choose your operation in step 1.</p>}
               </div>
             </section>
+
+            {hospital && <HospitalCard h={hospital} proc={s.proc} easy={s.easyRead} />}
 
             <section className="card" aria-labelledby="h-check">
               <h2 id="h-check"><span className="step">3</span> My checklist</h2>
@@ -244,15 +280,88 @@ export default function App() {
   )
 }
 
-function Tips({ tips }: { tips: Tip[] }) {
+type ListenProps = { canSpeak: boolean; speaking: string | null; listen: (id: string, text: string) => void; easy: boolean }
+
+const SAFETY_FULL = [
+  "This is general information. It doesn't replace advice from your own doctors. Always follow your hospital's instructions, especially about eating, drinking and medicines before your operation.",
+  "Don't stop or change any medicine unless your doctor, nurse or pharmacist tells you to.",
+  'If your symptoms get worse while you wait, contact your GP or hospital team, or get help from NHS 111. In an emergency, call 999.',
+]
+
+function ListenButton({ id, label, text, canSpeak, speaking, listen }: ListenProps & { id: string; label: string; text: string }) {
+  if (!canSpeak) return null
+  const on = speaking === id
+  return (
+    <button type="button" className="listen" aria-pressed={on} onClick={() => listen(id, text)} aria-label={on ? `Stop reading: ${label}` : `Listen: ${label}`}>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {on ? <rect x="6" y="6" width="12" height="12" rx="1" /> : <><path d="M4 9v6h4l5 4V5L8 9H4Z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /></>}
+      </svg>
+      <span>{on ? 'Stop' : 'Listen'}</span>
+    </button>
+  )
+}
+
+function Tips({ tips, ...lp }: ListenProps & { tips: Tip[] }) {
   return (
     <ul className="tips">
-      {tips.map((t) => (
-        <li key={t.t}>
-          <span className="ic"><Icon name={t.ic} /></span>
-          <div><strong>{t.t}</strong><p>{t.d}</p><p className="srcline">Source: {t.src.map((id) => SOURCES[id].org).filter((v, i, a) => a.indexOf(v) === i).join('; ')}</p></div>
-        </li>
-      ))}
+      {tips.map((t, i) => {
+        const body = lp.easy ? t.e : t.d
+        return (
+          <li key={t.t + i}>
+            <span className="ic"><Icon name={t.ic} /></span>
+            <div>
+              <div className="tip-top"><strong>{t.t}</strong><ListenButton id={`tip-${t.t}-${i}`} label={t.t} text={`${t.t}. ${body}`} {...lp} /></div>
+              <p className={lp.easy ? 'easy' : undefined}>{body}</p>
+              {!lp.easy && <p className="srcline">Source: {t.src.map((id) => SOURCES[id].org).filter((v, j, a) => a.indexOf(v) === j).join('; ')}</p>}
+            </div>
+          </li>
+        )
+      })}
     </ul>
+  )
+}
+
+function HospitalCard({ h, proc, easy }: { h: Hospital; proc: string | null; easy: boolean }) {
+  const leaflets = leafletsFor(h, proc)
+  return (
+    <section className="card hosp" aria-labelledby="h-hosp">
+      <h2 id="h-hosp">{easy ? `Help from ${h.name}` : `From your hospital: ${h.name}`}</h2>
+      {h.note && <p>{h.note}</p>}
+      {h.contacts.length > 0 && (
+        <>
+          <h3>{easy ? 'Who to call' : 'Contacts'}</h3>
+          <ul className="contacts">
+            {h.contacts.map((c) => (
+              <li key={c.label}>
+                <strong>{c.label}</strong>
+                {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}
+                {c.url && <a href={c.url} rel="noopener noreferrer" target="_blank">Website</a>}
+                {c.hours && <span className="hours">{c.hours}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {h.prehab.length > 0 && (
+        <>
+          <h3>{easy ? 'Classes to help you get ready' : 'Prehab and surgery school'}</h3>
+          <ul className="svc">
+            {h.prehab.map((p) => (
+              <li key={p.name}>
+                <strong>{p.name}</strong>
+                {p.description && <p>{p.description}</p>}
+                <p className="links">{p.phone && <a href={telHref(p.phone)}>{p.phone}</a>}{p.url && <a href={p.url} rel="noopener noreferrer" target="_blank">More information</a>}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {leaflets.length > 0 && (
+        <>
+          <h3>{easy ? 'Leaflets to read' : 'Patient leaflets'}</h3>
+          <ul className="src">{leaflets.map((l) => <li key={l.url}><a href={l.url} rel="noopener noreferrer" target="_blank">{l.title}</a></li>)}</ul>
+        </>
+      )}
+    </section>
   )
 }

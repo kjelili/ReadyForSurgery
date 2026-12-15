@@ -13,8 +13,26 @@ A "waiting well" companion for people on UK planned surgery waiting lists. It co
 - **Calendar reminders** (.ics file, RFC 5545): weekly check-ins, then reminders one week before, two days before and on the day if a date is given. Works with Google, Outlook and Apple calendars.
 - **PDF plan** (jsPDF): the safety box, a checklist with tick boxes, chosen questions with space for notes, key advice and sources.
 - A **larger text** mode, keyboard-accessible tabs, and confirmation boxes built into the page.
+- **Easy read:** short, plain sentences for every tip and the safety box, also used in the PDF. Tests keep sentences to 22 words or fewer and make sure the 999 and NHS 111 advice is always present.
+- **Read aloud:** a Listen button on the safety box and every tip, using the device's built-in voices (Web Speech API). It prefers British English voices, expands abbreviations like "A&E" and "999", and sends nothing to us. The button is hidden where the browser doesn't support speech.
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies and no analytics. Data stays in the user's browser and is sanitised on load. Data saved by the original static version is migrated automatically.
+
+## Hospital-specific setup (for trusts)
+A trust can deploy its own copy with its own details and no code changes. Add `public/hospital.json` (see `public/hospital.example.json`) and, optionally, a logo file in `public/`:
+
+| Field | What it does |
+|---|---|
+| `name` | Required. Shown in a banner and on the PDF. |
+| `logo` | A local file path, such as `/hospital-logo.svg` (svg, png or webp). External URLs are ignored. |
+| `colour` | A brand colour as `#rrggbb`. Ignored if white text on it would fail WCAG AA contrast. |
+| `procedures` | The operation ids to offer (`joint`, `cataract`, `hernia`, `gall`, `hyst`). "Other" is always shown. |
+| `note` | A short message shown to every patient. |
+| `contacts` | Up to 8 contacts: `label`, plus `phone` and/or an https `url`, with optional `hours`. |
+| `prehab` | Up to 10 classes or services: `name`, plus optional `description`, `phone` and `url`. |
+| `leaflets` | Up to 30 leaflets: `title`, an https `url`, and optional `procedures` (leave it out to show the leaflet to everyone). |
+
+Everything is validated: invalid entries are dropped, and a missing or broken file just shows the standard version. The file is cached for offline use and refreshed from the network when online.
 
 ## Stack
 React 19, TypeScript, Vite, Vitest, Playwright and axe-core (WCAG 2.2 AA, desktop and mobile), GitHub Actions CI, and Vercel.

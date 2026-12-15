@@ -10,15 +10,15 @@
 export type When = 'Now' | 'Before' | 'Week before' | 'Mine'
 export type SourceId = 'rcoa' | 'cpoc' | 'betterhealth' | 'nhs111' | 'talking' | 'cmo'
 
-export interface Tip { ic: string; t: string; d: string; src: SourceId[] }
+export interface Tip { ic: string; t: string; d: string; e: string; src: SourceId[] }
 export interface CheckItem { id: string; t: string; w: When }
 export interface Question { id: string; t: string }
 export interface Procedure { id: string; n: string; s: string; tips: Tip[]; check: CheckItem[]; qs: Question[] }
 
 export const CONTENT = {
-  version: '2026.1',
-  reviewed: '2026-12-10',
-  nextReview: '2027-06-10',
+  version: '2026.2',
+  reviewed: '2026-12-15',
+  nextReview: '2027-06-15',
   reviewer: null as string | null, // set to "Name, role" once clinically signed off
 }
 
@@ -32,14 +32,14 @@ export const SOURCES: Record<SourceId, { name: string; org: string; url: string 
 }
 
 export const GENERAL: Tip[] = [
-  { ic: 'walk', t: 'Move a bit more every day', d: 'Fitter people recover faster. Aim to build up to 150 minutes a week of activity that makes you a little out of breath, such as brisk walking, swimming or cycling, plus some strength exercises. Start gently and build up. If you have a heart or lung condition, check with your GP first.', src: ['rcoa', 'betterhealth'] },
-  { ic: 'smoke', t: 'Stop smoking', d: 'Stopping, even a few weeks before surgery, lowers the risk of chest and wound problems. Your local stop smoking service is free and doubles your chance of quitting.', src: ['rcoa', 'betterhealth'] },
-  { ic: 'drink', t: 'Cut down on alcohol', d: "Keep to 14 units a week or less, spread over 3 or more days. If you drink heavily every day, don't stop suddenly. Talk to your GP first, because stopping abruptly can be dangerous.", src: ['cmo', 'rcoa'] },
-  { ic: 'food', t: 'Eat well', d: 'Eat a balanced diet with enough protein (fish, eggs, beans, lentils, meat, dairy) to help healing. If you have been losing weight without trying, tell your GP or hospital team.', src: ['rcoa'] },
-  { ic: 'health', t: 'Get long-term conditions under control', d: 'If you have diabetes, high blood pressure, anaemia, or heart or lung disease, ask your GP or practice nurse for a check-up. Good control can avoid your operation being postponed on the day.', src: ['cpoc', 'rcoa'] },
-  { ic: 'pill', t: 'Know your medicines', d: "Keep an up-to-date list of everything you take, including over-the-counter medicines and supplements. Ask the hospital which ones to take or pause before surgery. Don't change anything yourself.", src: ['cpoc'] },
-  { ic: 'mind', t: 'Look after your mind', d: 'Waiting can be stressful. Sleep, routine, staying connected with people and breathing exercises all help. If you feel low or anxious most days, talk to your GP. You can also refer yourself to NHS Talking Therapies.', src: ['rcoa', 'talking'] },
-  { ic: 'home', t: 'Plan your recovery now', d: 'Arrange a lift home, someone to stay with you if you need it, time off work, and help with shopping, pets or caring responsibilities.', src: ['cpoc'] },
+  { ic: 'walk', t: 'Move a bit more every day', d: 'Fitter people recover faster. Aim to build up to 150 minutes a week of activity that makes you a little out of breath, such as brisk walking, swimming or cycling, plus some strength exercises. Start gently and build up. If you have a heart or lung condition, check with your GP first.', e: "Being fitter helps you get better faster. Walk a bit more each day. Build up slowly. If you have heart or lung problems, ask your GP first.", src: ['rcoa', 'betterhealth'] },
+  { ic: 'smoke', t: 'Stop smoking', d: 'Stopping, even a few weeks before surgery, lowers the risk of chest and wound problems. Your local stop smoking service is free and doubles your chance of quitting.', e: "Smoking makes surgery more risky. Try to stop now. Your local stop smoking service is free. It can help you.", src: ['rcoa', 'betterhealth'] },
+  { ic: 'drink', t: 'Cut down on alcohol', d: "Keep to 14 units a week or less, spread over 3 or more days. If you drink heavily every day, don't stop suddenly. Talk to your GP first, because stopping abruptly can be dangerous.", e: "Drink less alcohol. Have no more than 14 units a week. If you drink a lot every day, do not stop all at once. Talk to your GP first.", src: ['cmo', 'rcoa'] },
+  { ic: 'food', t: 'Eat well', d: 'Eat a balanced diet with enough protein (fish, eggs, beans, lentils, meat, dairy) to help healing. If you have been losing weight without trying, tell your GP or hospital team.', e: "Eat healthy meals. Eat foods like fish, eggs, beans, meat and milk. They help your body heal. Tell your GP if you are losing weight without trying.", src: ['rcoa'] },
+  { ic: 'health', t: 'Get long-term conditions under control', d: 'If you have diabetes, high blood pressure, anaemia, or heart or lung disease, ask your GP or practice nurse for a check-up. Good control can avoid your operation being postponed on the day.', e: "If you have diabetes, high blood pressure or heart or lung problems, see your GP or nurse for a check-up. This can stop your operation being put off.", src: ['cpoc', 'rcoa'] },
+  { ic: 'pill', t: 'Know your medicines', d: "Keep an up-to-date list of everything you take, including over-the-counter medicines and supplements. Ask the hospital which ones to take or pause before surgery. Don't change anything yourself.", e: "Write a list of all your medicines. Ask the hospital which ones to take before your operation. Do not change your medicines yourself.", src: ['cpoc'] },
+  { ic: 'mind', t: 'Look after your mind', d: 'Waiting can be stressful. Sleep, routine, staying connected with people and breathing exercises all help. If you feel low or anxious most days, talk to your GP. You can also refer yourself to NHS Talking Therapies.', e: "Waiting can be worrying. Try to sleep well and keep in touch with people. If you feel low or anxious most days, talk to your GP.", src: ['rcoa', 'talking'] },
+  { ic: 'home', t: 'Plan your recovery now', d: 'Arrange a lift home, someone to stay with you if you need it, time off work, and help with shopping, pets or caring responsibilities.', e: "Plan now for after your operation. Who will take you home? Who can stay with you? Who can help with shopping, pets or caring?", src: ['cpoc'] },
 ]
 
 export const GENERAL_CHECK: CheckItem[] = [
@@ -70,10 +70,10 @@ export const GENERAL_QS: Question[] = [
 
 export const PROCEDURES: Procedure[] = [
   { id: 'joint', n: 'Hip or knee replacement', s: 'Joint surgery', tips: [
-    { ic: 'muscle', t: 'Strengthen the muscles around the joint', d: 'Strong thigh and hip muscles make recovery easier. Ask about a physiotherapy referral or a local prehab or exercise class. Low-impact options such as swimming, cycling and chair exercises are kind to painful joints.', src: ['rcoa'] },
-    { ic: 'scale', t: 'Weight', d: 'If you are carrying extra weight, losing even a little can reduce pressure on the joint and lower surgical risk. Ask your GP about free weight management support.', src: ['rcoa', 'betterhealth'] },
-    { ic: 'home', t: 'Get your home ready', d: "After surgery you'll be on crutches or a frame for a while. Remove trip hazards like loose rugs and cables, put everyday items at waist height, and think about a firm chair with arms.", src: ['cpoc'] },
-    { ic: 'skin', t: 'Look after your skin and feet', d: 'Cuts, sores or infections on the leg can delay surgery. Tell the hospital about any skin problems before your date.', src: ['cpoc'] },
+    { ic: 'muscle', t: 'Strengthen the muscles around the joint', d: 'Strong thigh and hip muscles make recovery easier. Ask about a physiotherapy referral or a local prehab or exercise class. Low-impact options such as swimming, cycling and chair exercises are kind to painful joints.', e: "Strong leg muscles help you recover. Ask about exercises or a class. Swimming, cycling and chair exercises are gentle on your joints.", src: ['rcoa'] },
+    { ic: 'scale', t: 'Weight', d: 'If you are carrying extra weight, losing even a little can reduce pressure on the joint and lower surgical risk. Ask your GP about free weight management support.', e: "If you are heavy, losing a little weight can help. It takes pressure off your joint. Ask your GP for free help.", src: ['rcoa', 'betterhealth'] },
+    { ic: 'home', t: 'Get your home ready', d: "After surgery you'll be on crutches or a frame for a while. Remove trip hazards like loose rugs and cables, put everyday items at waist height, and think about a firm chair with arms.", e: "After surgery you will use crutches or a frame. Move rugs and wires off the floor. Put things you use every day where you can reach them.", src: ['cpoc'] },
+    { ic: 'skin', t: 'Look after your skin and feet', d: 'Cuts, sores or infections on the leg can delay surgery. Tell the hospital about any skin problems before your date.', e: "Cuts or sores on your legs can delay your operation. Tell the hospital if you have any.", src: ['cpoc'] },
   ], check: [
     { id: 'j1', t: 'Ask my GP or surgeon about physiotherapy or a prehab class', w: 'Now' },
     { id: 'j2', t: 'Do my exercises most days', w: 'Now' },
@@ -86,10 +86,10 @@ export const PROCEDURES: Procedure[] = [
     { id: 'jq3', t: 'What exercises should I do before the operation?' },
   ]},
   { id: 'cataract', n: 'Cataract surgery', s: 'Eye', tips: [
-    { ic: 'car', t: 'Arrange transport', d: "You won't be able to drive yourself home, and you shouldn't drive until you're told your vision meets the legal standard.", src: ['cpoc'] },
-    { ic: 'drop', t: 'Eye drops after surgery', d: "You'll usually need eye drops for a few weeks afterwards. If you find drops hard to put in, ask about aids or arrange for someone to help.", src: ['cpoc'] },
-    { ic: 'glasses', t: 'Glasses', d: "Your glasses prescription will probably change after surgery. Ask when to have a new eye test, and don't buy new glasses before the operation.", src: ['cpoc'] },
-    { ic: 'health', t: 'Other conditions', d: 'Tell the eye team about diabetes, blood thinners or problems lying flat. These can affect planning.', src: ['cpoc'] },
+    { ic: 'car', t: 'Arrange transport', d: "You won't be able to drive yourself home, and you shouldn't drive until you're told your vision meets the legal standard.", e: "You cannot drive home after your operation. Ask someone to take you. Do not drive until you are told it is safe.", src: ['cpoc'] },
+    { ic: 'drop', t: 'Eye drops after surgery', d: "You'll usually need eye drops for a few weeks afterwards. If you find drops hard to put in, ask about aids or arrange for someone to help.", e: "You will need eye drops for a few weeks after. If drops are hard for you, ask for help.", src: ['cpoc'] },
+    { ic: 'glasses', t: 'Glasses', d: "Your glasses prescription will probably change after surgery. Ask when to have a new eye test, and don't buy new glasses before the operation.", e: "Your glasses may need to change after surgery. Do not buy new glasses before your operation.", src: ['cpoc'] },
+    { ic: 'health', t: 'Other conditions', d: 'Tell the eye team about diabetes, blood thinners or problems lying flat. These can affect planning.', e: "Tell the eye team if you have diabetes, take blood thinners or find it hard to lie flat.", src: ['cpoc'] },
   ], check: [
     { id: 'c1', t: 'Arrange a lift to and from the hospital', w: 'Before' },
     { id: 'c2', t: 'Check I or someone else can put in eye drops', w: 'Before' },
@@ -100,9 +100,9 @@ export const PROCEDURES: Procedure[] = [
     { id: 'cq3', t: 'When should I have my next eye test for new glasses?' },
   ]},
   { id: 'hernia', n: 'Hernia repair', s: 'Groin or tummy', tips: [
-    { ic: 'lift', t: 'Lifting and straining', d: 'Ask your team which activities to avoid while you wait. Keep active, but get help with heavy loads if lifting makes the hernia worse.', src: ['cpoc'] },
-    { ic: 'food', t: 'Avoid constipation', d: 'Straining puts pressure on a hernia. Drink plenty of fluids and eat fibre. This also helps after the operation.', src: ['cpoc'] },
-    { ic: 'alert', t: 'Know the warning signs', d: "If the hernia becomes very painful, firm or can't be pushed back in, especially with vomiting, get urgent help straight away. Call 999 or go to A&E.", src: ['nhs111'] },
+    { ic: 'lift', t: 'Lifting and straining', d: 'Ask your team which activities to avoid while you wait. Keep active, but get help with heavy loads if lifting makes the hernia worse.', e: "Ask what you should not lift while you wait. Get help with heavy things.", src: ['cpoc'] },
+    { ic: 'food', t: 'Avoid constipation', d: 'Straining puts pressure on a hernia. Drink plenty of fluids and eat fibre. This also helps after the operation.', e: "Try not to strain on the toilet. Drink plenty of water. Eat fruit, vegetables and wholegrain foods.", src: ['cpoc'] },
+    { ic: 'alert', t: 'Know the warning signs', d: "If the hernia becomes very painful, firm or can't be pushed back in, especially with vomiting, get urgent help straight away. Call 999 or go to A&E.", e: "If your hernia gets very painful or hard, or you are being sick, get help straight away. Call 999 or go to A&E.", src: ['nhs111'] },
   ], check: [
     { id: 'h1', t: 'Know the warning signs that need urgent help', w: 'Now' },
     { id: 'h2', t: 'Arrange help with heavy lifting after surgery', w: 'Before' },
@@ -111,9 +111,9 @@ export const PROCEDURES: Procedure[] = [
     { id: 'hq2', t: 'What can I safely lift while I wait, and after the operation?' },
   ]},
   { id: 'gall', n: 'Gallbladder removal', s: 'Usually keyhole', tips: [
-    { ic: 'food', t: 'Food and symptoms', d: 'Some people find fatty meals bring on pain. Ask your team whether any diet changes would help you while you wait.', src: ['cpoc'] },
-    { ic: 'alert', t: 'Know the warning signs', d: "Get urgent help if you have severe pain that doesn't settle, a high temperature, yellow skin or eyes, or dark urine. Contact NHS 111 or your GP the same day. Call 999 if you're very unwell.", src: ['nhs111'] },
-    { ic: 'home', t: 'Day case planning', d: 'Many people go home the same day. Arrange an adult to take you home and stay with you overnight.', src: ['cpoc'] },
+    { ic: 'food', t: 'Food and symptoms', d: 'Some people find fatty meals bring on pain. Ask your team whether any diet changes would help you while you wait.', e: "Fatty food can cause pain for some people. Ask your team if you should change what you eat.", src: ['cpoc'] },
+    { ic: 'alert', t: 'Know the warning signs', d: "Get urgent help if you have severe pain that doesn't settle, a high temperature, yellow skin or eyes, or dark urine. Contact NHS 111 or your GP the same day. Call 999 if you're very unwell.", e: "Get help the same day if you have bad pain that does not stop, a high temperature, or yellow skin or eyes. Call NHS 111 or your GP. Call 999 if you are very unwell.", src: ['nhs111'] },
+    { ic: 'home', t: 'Day case planning', d: 'Many people go home the same day. Arrange an adult to take you home and stay with you overnight.', e: "Many people go home the same day. Ask an adult to take you home and stay with you that night.", src: ['cpoc'] },
   ], check: [
     { id: 'b1', t: 'Know the warning signs that need urgent help', w: 'Now' },
     { id: 'b2', t: 'Arrange an adult to stay with me the first night', w: 'Before' },
@@ -122,9 +122,9 @@ export const PROCEDURES: Procedure[] = [
     { id: 'bq2', t: 'Will I go home the same day?' },
   ]},
   { id: 'hyst', n: 'Hysterectomy', s: 'Gynaecology', tips: [
-    { ic: 'mind', t: 'Pelvic floor exercises', d: "Starting pelvic floor exercises now can help your recovery. Ask your team or a women's health physiotherapist about them.", src: ['cpoc'] },
-    { ic: 'drop', t: 'Check for anaemia', d: 'Heavy periods can cause low iron. Ask whether you need a blood test and treatment before surgery. It can make a real difference to recovery.', src: ['cpoc', 'rcoa'] },
-    { ic: 'calendar', t: 'Plan a longer recovery', d: 'Full recovery can take several weeks. Plan time off work, help at home and no heavy lifting, depending on the type of operation.', src: ['cpoc'] },
+    { ic: 'mind', t: 'Pelvic floor exercises', d: "Starting pelvic floor exercises now can help your recovery. Ask your team or a women's health physiotherapist about them.", e: "Pelvic floor exercises can help you recover. Ask your team to show you how.", src: ['cpoc'] },
+    { ic: 'drop', t: 'Check for anaemia', d: 'Heavy periods can cause low iron. Ask whether you need a blood test and treatment before surgery. It can make a real difference to recovery.', e: "Heavy periods can make you low in iron. Ask if you need a blood test before surgery.", src: ['cpoc', 'rcoa'] },
+    { ic: 'calendar', t: 'Plan a longer recovery', d: 'Full recovery can take several weeks. Plan time off work, help at home and no heavy lifting, depending on the type of operation.', e: "It can take several weeks to get better. Plan time off work and help at home.", src: ['cpoc'] },
   ], check: [
     { id: 'y1', t: 'Ask whether I need a blood test for anaemia', w: 'Now' },
     { id: 'y2', t: 'Start pelvic floor exercises', w: 'Now' },
@@ -135,14 +135,21 @@ export const PROCEDURES: Procedure[] = [
     { id: 'yq3', t: 'How long should I plan to be off work?' },
   ]},
   { id: 'other', n: 'Other planned surgery', s: 'General advice', tips: [
-    { ic: 'doc', t: 'Ask for written information', d: "Ask your hospital for a patient leaflet about your specific operation. Many hospitals also run 'surgery schools' or prehab programmes.", src: ['cpoc'] },
-    { ic: 'phone', t: 'Keep in touch', d: 'Make sure you know who to contact at the hospital about your place on the list, and tell them if your health or circumstances change.', src: ['cpoc'] },
+    { ic: 'doc', t: 'Ask for written information', d: "Ask your hospital for a patient leaflet about your specific operation. Many hospitals also run 'surgery schools' or prehab programmes.", e: "Ask your hospital for a leaflet about your operation. Ask if there is a class to help you get ready.", src: ['cpoc'] },
+    { ic: 'phone', t: 'Keep in touch', d: 'Make sure you know who to contact at the hospital about your place on the list, and tell them if your health or circumstances change.', e: "Know who to call at the hospital. Tell them if your health or plans change.", src: ['cpoc'] },
   ], check: [
     { id: 'o1', t: 'Ask the hospital for a leaflet about my operation', w: 'Now' },
     { id: 'o2', t: "Ask whether there's a prehab programme or surgery school", w: 'Now' },
   ], qs: [
     { id: 'oq1', t: 'Is there a prehab programme or surgery school I can join?' },
   ]},
+]
+
+/** Easy-read version of the safety box. */
+export const SAFETY_EASY = [
+  'This page gives general tips. Always do what your hospital tells you.',
+  'Do not stop or change your medicines unless a doctor, nurse or pharmacist tells you to.',
+  'If you feel worse while you wait, call your GP or the hospital, or call NHS 111. In an emergency, call 999.',
 ]
 
 export const procedureById = (id: string | null) => PROCEDURES.find((p) => p.id === id) ?? null

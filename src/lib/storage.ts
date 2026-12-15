@@ -9,13 +9,14 @@ export interface State {
   customQs: Custom[]
   surgeryDate: string // yyyy-mm-dd or ''
   largeText: boolean
+  easyRead: boolean
 }
 
 export const STORAGE_KEY = 'readyforsurgery-v2'
 const LEGACY_KEY = 'readyforsurgery-v1' // static v0 site; migrated on first load
 const MAX_CUSTOM = 50
 
-export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false })
+export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false })
 
 const KNOWN_IDS = new Set<string>([
   ...GENERAL_CHECK.map((c) => c.id), ...GENERAL_QS.map((q) => q.id),
@@ -51,6 +52,7 @@ export function sanitise(raw: unknown): State {
   }
   s.surgeryDate = isDate(r.surgeryDate) ? r.surgeryDate : ''
   s.largeText = r.largeText === true
+  s.easyRead = r.easyRead === true
   return s
 }
 

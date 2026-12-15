@@ -88,3 +88,61 @@ for (const [hash, heading] of [['#privacy', 'Privacy notice'], ['#accessibility'
     expect(await axe(page)).toEqual([])
   })
 }
+
+test('easy read switches wording everywhere and persists', async ({ page }) => {
+  await page.getByRole('button', { name: 'Easy read' }).click()
+  await expect(page.getByText('This page gives general tips. Always do what your hospital tells you.')).toBeVisible()
+  await expect(page.getByText(/Walk a bit more each day/)).toBeVisible()
+  expect(await axe(page)).toEqual([])
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Standard wording' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Standard wording' }).click()
+  await expect(page.getByText(/Fitter people recover faster/)).toBeVisible()
+})
+
+test('read aloud speaks the right text and can be stopped', async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = []
+    ;(window as unknown as { __said: string[] }).__said = said
+    class U { text: string; lang = ''; rate = 1; voice = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: U })
+    Object.defineProperty(window, 'speechSynthesis', { value: { speak: (u: U) => said.push(u.text), cancel: () => said.push('<cancel>'), getVoices: () => [] } })
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Listen: Read this first' }).click()
+  await expect(page.getByRole('button', { name: 'Stop reading: Read this first' })).toBeVisible()
+  const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said)
+  expect(said.join(' ')).toContain('9 9 9')
+  await page.getByRole('button', { name: 'Stop reading: Read this first' }).click()
+  await expect(page.getByRole('button', { name: 'Listen: Read this first' })).toBeVisible()
+  await page.getByRole('button', { name: 'Listen: Stop smoking' }).click()
+  expect((await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).at(-1)).toMatch(/^Stop smoking\. /)
+})
+
+test.describe('hospital setup', () => {
+  test.use({ serviceWorkers: 'block' }) // let page.route() see /hospital.json
+
+test('hospital setup adds contacts, prehab, leaflets and limits operations', async ({ page }) => {
+  const example = readFileSync('public/hospital.example.json', 'utf8')
+  await page.route('**/hospital.json', (r) => r.fulfill({ contentType: 'application/json', body: example }))
+  await page.reload()
+  await expect(page.getByText('Example Hospitals NHS Foundation Trust').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: /From your hospital/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: '0191 000 0000' })).toHaveAttribute('href', 'tel:01910000000')
+  await expect(page.getByText('Surgery School', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Your hip or knee replacement' })).toHaveCount(0)
+  await page.getByRole('button', { name: /Hip or knee replacement/ }).click()
+  await expect(page.getByRole('link', { name: 'Your hip or knee replacement' })).toBeVisible()
+  await expect(page.locator('.procs button')).toHaveCount(6)
+  expect(await axe(page)).toEqual([])
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download my plan/ }).click()])
+  expect(readFileSync((await dl.path())!).subarray(0, 5).toString()).toBe('%PDF-')
+})
+
+test('a broken hospital file is ignored', async ({ page }) => {
+  await page.route('**/hospital.json', (r) => r.fulfill({ contentType: 'application/json', body: '{"name": ' }))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /From your hospital/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Cataract surgery/ })).toBeVisible()
+})
+})

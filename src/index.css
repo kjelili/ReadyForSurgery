@@ -91,3 +91,26 @@ footer { color: var(--muted); font-size: .88rem; border-top: 1px solid var(--lin
 .dlg h2 { margin: 0 0 .5rem; font-size: 1.2rem }
 .toast { position: fixed; left: 50%; bottom: 1.1rem; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .65rem 1rem; border-radius: 10px; font-size: .92rem; max-width: calc(100% - 2rem); z-index: 30 }
 .toast:empty { display: none }
+.top .wrap.tools { justify-content: flex-start }
+.tools .logo { margin-right: auto }
+.provider { background: var(--soft); border-bottom: 1px solid var(--line); font-size: .92rem }
+.provider .wrap { display: flex; align-items: center; gap: .6rem; padding-top: .5rem; padding-bottom: .5rem }
+.provider img { height: 2rem; width: auto }
+.sec-top, .tip-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem }
+.safety .sec-top h2 { margin: 0 }
+.listen { flex: none; display: inline-flex; align-items: center; gap: .3rem; font: inherit; font-size: .85rem; font-weight: 600; color: var(--brand-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; min-height: 44px; cursor: pointer }
+.listen[aria-pressed=true] { background: var(--brand); color: #fff; border-color: var(--brand) }
+.safety .listen { color: var(--red); border-color: #e7b3b1 }
+.safety .listen[aria-pressed=true] { background: var(--red); color: #fff }
+.easy { font-size: 1.08em; line-height: 1.7 }
+ul.easy { padding-left: 1.2rem }
+ul.easy li + li { margin-top: .5rem }
+.hosp h3 { margin-top: 1rem }
+.contacts, .svc { list-style: none; margin: 0; padding: 0 }
+.contacts li, .svc li { padding: .55rem 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: baseline }
+.contacts li:first-child, .svc li:first-child { border-top: 0 }
+.contacts strong, .svc strong { flex: 1 1 100% }
+.contacts a, .svc a { font-weight: 600; white-space: nowrap }
+.svc p { margin: 0; flex: 1 1 100% }
+.svc .links { display: flex; gap: .9rem; flex-wrap: wrap }
+.hours { color: var(--muted); font-size: .88rem }

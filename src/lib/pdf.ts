@@ -1,14 +1,26 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, SOURCES, procedureById, type SourceId } from '../data/content'
+import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, SAFETY_EASY, SOURCES, procedureById, type SourceId } from '../data/content'
+import { leafletsFor, type Hospital } from './hospital'
 import { formatDate, type State } from './storage'
+
+// Built-in PDF fonts only cover Windows-1252: fold accents and replace anything else so user text never garbles.
+const WIN1252_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
+export function pdfSafe(input: string): string {
+  const ok = (c: string) => /[\x09\x0a\x0d\x20-\x7e\xa0-\xff]/.test(c) || WIN1252_EXTRA.has(c)
+  return Array.from(input.replace(/\u2212/g, '-').normalize('NFC'), (c) => {
+    if (ok(c)) return c
+    const base = c.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    return base && Array.from(base).every(ok) ? base : '?'
+  }).join('')
+}
 
 const TEAL: [number, number, number] = [11, 87, 87]
 const RED: [number, number, number] = [161, 38, 34]
 const MUTED: [number, number, number] = [90, 107, 116]
 const INK: [number, number, number] = [22, 35, 43]
 
-export function buildPlan(s: State, today = new Date()): jsPDF {
+export function buildPlan(s: State, today = new Date(), hospital: Hospital | null = null): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -25,7 +37,7 @@ export function buildPlan(s: State, today = new Date()): jsPDF {
   y = 38
 
   // Safety box
-  const safety = [
+  const safety = s.easyRead ? SAFETY_EASY : [
     "This is general information, not personal medical advice. Always follow your hospital's instructions, especially about eating, drinking and medicines.",
     "Don't stop or change any medicine unless your doctor, nurse or pharmacist tells you to.",
     'If your symptoms get worse while you wait, contact your GP or hospital team, or NHS 111 (call 111 or visit 111.nhs.uk). In an emergency, call 999.',
@@ -38,8 +50,28 @@ export function buildPlan(s: State, today = new Date()): jsPDF {
   doc.setTextColor(...INK).setFont('helvetica', 'normal').setFontSize(9.5).text(sLines, M + 4, y + 12)
   y += boxH + 8
 
+  if (hospital && (hospital.contacts.length || hospital.prehab.length)) {
+    const rows: string[][] = [
+      ...hospital.contacts.map((c) => [c.label, [c.phone, c.hours, c.url].filter(Boolean).join('\n')]),
+      ...hospital.prehab.map((p) => [p.name, [p.description, p.phone, p.url].filter(Boolean).join('\n')]),
+      ...leafletsFor(hospital, s.proc).map((l) => [l.title, l.url]),
+    ]
+    autoTable(doc, {
+      startY: y,
+      head: [[{ content: pdfSafe(`From ${hospital.name}`), colSpan: 2 }]],
+      body: rows.map((r) => r.map(pdfSafe)),
+      styles: { fontSize: 9, cellPadding: 1.8, textColor: INK, valign: 'top' },
+      headStyles: { fillColor: TEAL, textColor: [255, 255, 255], fontSize: 10 },
+      columnStyles: { 0: { cellWidth: 60, fontStyle: 'bold' } },
+      theme: 'plain',
+      rowPageBreak: 'avoid',
+      margin: { left: M, right: M },
+    })
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
+  }
+
   // Checklist
-  const checks = [...GENERAL_CHECK, ...(p?.check ?? []), ...s.customChecks.map((c) => ({ id: c.id, t: c.t, w: 'Mine' as const }))]
+  const checks = [...GENERAL_CHECK, ...(p?.check ?? []), ...s.customChecks.map((c) => ({ id: c.id, t: pdfSafe(c.t), w: 'Mine' as const }))]
   const done = checks.filter((c) => s.done[c.id]).length
   doc.setTextColor(...INK).setFont('helvetica', 'bold').setFontSize(13).text(`My checklist  (${done} of ${checks.length} done)`, M, y)
   autoTable(doc, {
@@ -62,7 +94,7 @@ export function buildPlan(s: State, today = new Date()): jsPDF {
   })
 
   // Questions
-  const allQs = [...GENERAL_QS, ...(p?.qs ?? []), ...s.customQs]
+  const allQs = [...GENERAL_QS, ...(p?.qs ?? []), ...s.customQs.map((q) => ({ ...q, t: pdfSafe(q.t) }))]
   const chosen = allQs.filter((q) => s.qsel[q.id])
   const qs = chosen.length ? chosen : allQs.slice(0, 5)
   doc.addPage()
@@ -85,7 +117,7 @@ export function buildPlan(s: State, today = new Date()): jsPDF {
   const tips = [...GENERAL, ...(p?.tips ?? [])]
   autoTable(doc, {
     startY: M + 6,
-    body: tips.map((t) => [t.t, t.d]),
+    body: tips.map((t) => [t.t, s.easyRead ? t.e : t.d]),
     styles: { fontSize: 9, cellPadding: 2.4, textColor: INK, valign: 'top' },
     columnStyles: { 0: { cellWidth: 48, fontStyle: 'bold', textColor: TEAL } },
     theme: 'striped',
