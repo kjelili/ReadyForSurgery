@@ -16,7 +16,7 @@ export interface Question { id: string; t: string }
 export interface Procedure { id: string; n: string; s: string; tips: Tip[]; check: CheckItem[]; qs: Question[] }
 
 export const CONTENT = {
-  version: '2026.2',
+  version: '2026.3',
   reviewed: '2026-12-15',
   nextReview: '2027-06-15',
   reviewer: null as string | null, // set to "Name, role" once clinically signed off

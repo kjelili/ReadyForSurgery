@@ -114,3 +114,30 @@ ul.easy li + li { margin-top: .5rem }
 .svc p { margin: 0; flex: 1 1 100% }
 .svc .links { display: flex; gap: .9rem; flex-wrap: wrap }
 .hours { color: var(--muted); font-size: .88rem }
+.wait-box { background: var(--soft); border-radius: 12px; padding: .9rem 1rem; margin: .8rem 0 }
+.wait-box.over { background: #fff6e6; border: 1px solid #f0d29c }
+.wait-box p { margin: .3rem 0 0 }
+.wait-box h3 { margin: .7rem 0 .2rem }
+.wait-big { font-size: 1.15rem }
+.wait-big strong { font-size: 1.6rem; color: var(--brand-2) }
+.notice-soft { background: #f1f4f5; border-radius: 10px; padding: .6rem .8rem }
+.keep { padding-left: 1.2rem }
+.keep li + li { margin-top: .35rem }
+.sn-check { display: flex; gap: .6rem; align-items: flex-start; margin-top: .8rem; font-weight: 600; cursor: pointer }
+.sn-check input, .inl input { width: 1.3rem; height: 1.3rem; accent-color: var(--brand); flex: none; margin-top: .15rem }
+.sn-check .hint { display: block; font-weight: 400 }
+.inl { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; font-size: .95rem; cursor: pointer }
+.meds { width: 100%; border-collapse: collapse; margin: .5rem 0 .7rem }
+.meds th { text-align: left; font-size: .85rem; color: var(--muted); padding: .3rem .3rem }
+.meds td { padding: .25rem .3rem; vertical-align: middle }
+.meds input, .card-grid input:not([type=checkbox]), .card-grid textarea { width: 100%; padding: .55rem .65rem; border: 1px solid #8fa1a8; border-radius: 10px; font: inherit; font-size: max(16px, 1rem); background: #fff; color: var(--ink) }
+.card-grid textarea:disabled { background: #f1f4f5 }
+@media (max-width: 40rem) {
+  .meds thead { display: none }
+  .meds tr { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; padding: .5rem 0; border-top: 1px solid var(--line) }
+  .meds td:first-child { grid-column: 1 / -1 }
+  .meds td:last-child { grid-column: 1 / -1; text-align: right }
+}
+.card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; margin-top: 1rem }
+@media (max-width: 40rem) { .card-grid { grid-template-columns: 1fr } }
+.card-grid label.f { margin-bottom: .3rem }

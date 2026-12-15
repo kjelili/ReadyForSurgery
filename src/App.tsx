@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, PROCEDURES, SAFETY_EASY, SOURCES, procedureById, type Tip } from './data/content'
 import { leafletsFor, loadHospital, telHref, type Hospital } from './lib/hospital'
 import { speak, speechSupported, stopSpeaking } from './lib/speech'
+import { waitReminders } from './lib/wait'
+import { YourWait } from './views/YourWait'
+import { MyCard } from './views/MyCard'
 import { Icon } from './Icon'
 import { buildIcs, planReminders } from './lib/ics'
 import { daysUntil, emptyState, formatDate, loadState, localDate, newId, saveState, type State } from './lib/storage'
@@ -65,7 +68,7 @@ export default function App() {
   const doneCount = checks.filter((c) => s.done[c.id]).length
   const qs = [...GENERAL_QS, ...(proc?.qs ?? []), ...s.customQs.map((q) => ({ ...q, custom: true }))]
   const days = s.surgeryDate ? daysUntil(s.surgeryDate) : null
-  const reminders = planReminders(today, s.surgeryDate, proc?.n ?? null)
+  const reminders = [...planReminders(today, s.surgeryDate, proc?.n ?? null), ...waitReminders(s.referralDate, today, s.surgeryDate)].sort((a, b) => a.date.localeCompare(b.date))
 
   function pick(id: string) {
     setS((p) => ({ ...p, proc: id }))
@@ -95,6 +98,14 @@ export default function App() {
       const { buildPlan } = await import('./lib/pdf')
       download(`my-surgery-preparation-${today}.pdf`, buildPlan(s, new Date(), hospital).output('blob'))
       setToast('Your plan has been downloaded.')
+    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+  }
+  async function cardPdf() {
+    setBusy(true)
+    try {
+      const { buildCard } = await import('./lib/cardPdf')
+      download(`my-hospital-card-${today}.pdf`, buildCard(s, new Date(), hospital).output('blob'))
+      setToast('Your hospital card has been downloaded. Print it and take it with you.')
     } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
   }
   function ics() {
@@ -225,8 +236,13 @@ export default function App() {
               </form>
             </section>
 
+            <YourWait referral={s.referralDate} today={today} shortNotice={s.shortNotice} easy={s.easyRead}
+              onReferral={(d) => setS((p) => ({ ...p, referralDate: d }))} onShortNotice={(v) => setS((p) => ({ ...p, shortNotice: v }))} />
+
+            <MyCard card={s.card} easy={s.easyRead} busy={busy} onChange={(card) => setS((p) => ({ ...p, card }))} onPdf={cardPdf} />
+
             <section className="card" aria-labelledby="h-plan">
-              <h2 id="h-plan"><span className="step">5</span> Reminders and your plan</h2>
+              <h2 id="h-plan"><span className="step">7</span> Reminders and your plan</h2>
               <div className="plan">
                 <div>
                   <label className="f" htmlFor="sDate">Operation date, if you know it (optional)</label>
@@ -269,7 +285,7 @@ export default function App() {
 
       <dialog ref={dlg} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Clear everything?</h2>
-        <p>This removes your ticks, your own items, your operation and the date from this device.</p>
+        <p>This removes your ticks, your own items, your operation, your dates and your hospital card details from this device.</p>
         <div className="actions">
           <button type="button" className="btn danger" onClick={() => { setS(emptyState()); setTab('gen'); dlg.current?.close(); setToast('Everything has been cleared.') }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => dlg.current?.close()}>Cancel</button>

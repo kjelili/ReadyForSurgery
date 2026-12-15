@@ -2,14 +2,15 @@ export function Privacy() {
   return (
     <main id="main" className="wrap page" tabIndex={-1}>
       <h1>Privacy notice</h1>
-      <p className="sub">Last updated 10 December 2026</p>
+      <p className="sub">Last updated 15 December 2026</p>
       <h2>Summary</h2>
       <p>ReadyForSurgery does not collect any information about you. Nothing you tick, type or choose is sent to us or anyone else.</p>
       <h2>What is stored, and where</h2>
       <ul>
         <li><strong>Your operation type, checklist ticks, your own items, chosen questions, operation date and text-size setting</strong> are saved in your web browser on your own device, so they are still there when you come back.</li>
         <li><strong>Calendar reminders and your PDF plan</strong> are created on your device and downloaded straight to it. We never see them.</li>
-        <li>We don't ask for your name, NHS number, symptoms or any other health details. Please don't type them into the free-text boxes.</li>
+        <li><strong>Your referral date and the hospital card details</strong> (medicines, allergies, health conditions, support needs, a contact person and dates you are away) are health information. They are kept only in this browser on this device, never sent to us, and you can delete them at any time with <em>Clear everything</em>. If you share this device, clear them after printing your card.</li>
+        <li>We never ask for your name, date of birth or NHS number: the printed hospital card leaves spaces to write them by hand. We don't ask about symptoms.</li>
         <li><strong>No cookies, analytics or advertising trackers</strong> are used.</li>
       </ul>
       <h2>Hosting</h2>

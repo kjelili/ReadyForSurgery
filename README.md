@@ -18,6 +18,10 @@ A "waiting well" companion for people on UK planned surgery waiting lists. It co
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies and no analytics. Data stays in the user's browser and is sanitised on load. Data saved by the original static version is migrated automatically.
 
+## Waiting-list rights and the hospital card (v1.2)
+- **Your place on the waiting list:** the user enters their referral date. The app shows weeks waited and the 18-week point. After 18 weeks it explains the NHS England right to ask to move to another hospital, with a link to www.pidmas.nhs.uk. It explains waiting-list validation (always reply to hospital letters and texts), gives scam-message safety advice, and has a "short-notice slots" option. Calendar reminders are added for the 18-week point and every 12 weeks ("keep your place").
+- **My details for the hospital:** a printable pre-assessment card with medicines (up to 20), allergies or "no known allergies", conditions, support needs, interpreter language, next of kin or carer, availability and short-notice preference. Name, date of birth and NHS number are left blank to write by hand, so the app never stores identifiers. The card is clearly marked as written by the patient, for clinicians to verify.
+
 ## Hospital-specific setup (for trusts)
 A trust can deploy its own copy with its own details and no code changes. Add `public/hospital.json` (see `public/hospital.example.json`) and, optionally, a logo file in `public/`:
 

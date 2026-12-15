@@ -1,6 +1,20 @@
 import { GENERAL_CHECK, GENERAL_QS, PROCEDURES } from '../data/content'
 
 export interface Custom { id: string; t: string }
+export interface Medicine { name: string; dose: string; when: string }
+export interface Card {
+  meds: Medicine[]
+  allergies: string
+  noAllergies: boolean
+  conditions: string
+  access: string
+  language: string
+  contact: string
+  unavailable: string
+}
+export const emptyCard = (): Card => ({ meds: [], allergies: '', noAllergies: false, conditions: '', access: '', language: '', contact: '', unavailable: '' })
+export const MAX_MEDS = 20
+
 export interface State {
   proc: string | null
   done: Record<string, true>
@@ -10,20 +24,28 @@ export interface State {
   surgeryDate: string // yyyy-mm-dd or ''
   largeText: boolean
   easyRead: boolean
+  referralDate: string // yyyy-mm-dd or ''
+  shortNotice: boolean
+  card: Card
 }
 
 export const STORAGE_KEY = 'readyforsurgery-v2'
 const LEGACY_KEY = 'readyforsurgery-v1' // static v0 site; migrated on first load
 const MAX_CUSTOM = 50
 
-export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false })
+export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false, referralDate: '', shortNotice: false, card: emptyCard() })
 
 const KNOWN_IDS = new Set<string>([
   ...GENERAL_CHECK.map((c) => c.id), ...GENERAL_QS.map((q) => q.id),
   ...PROCEDURES.flatMap((p) => [...p.check.map((c) => c.id), ...p.qs.map((q) => q.id)]),
 ])
 const isCustomId = (id: string) => /^[mu][a-z0-9]{4,24}$/.test(id)
-const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
+const isDate = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const [y, m, d] = s.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
+}
 
 function customs(v: unknown, prefix: 'm' | 'u', max: number): Custom[] {
   if (!Array.isArray(v)) return []
@@ -53,6 +75,18 @@ export function sanitise(raw: unknown): State {
   s.surgeryDate = isDate(r.surgeryDate) ? r.surgeryDate : ''
   s.largeText = r.largeText === true
   s.easyRead = r.easyRead === true
+  s.referralDate = isDate(r.referralDate) ? r.referralDate : ''
+  s.shortNotice = r.shortNotice === true
+  const c = (r.card && typeof r.card === 'object' ? r.card : {}) as Record<string, unknown>
+  const txt = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
+  s.card = {
+    meds: (Array.isArray(c.meds) ? c.meds : []).slice(0, MAX_MEDS).map((m) => {
+      const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>
+      return { name: txt(o.name, 80), dose: txt(o.dose, 60), when: txt(o.when, 60) }
+    }).filter((m) => m.name.trim() || m.dose.trim() || m.when.trim()),
+    allergies: txt(c.allergies, 300), noAllergies: c.noAllergies === true, conditions: txt(c.conditions, 400),
+    access: txt(c.access, 300), language: txt(c.language, 60), contact: txt(c.contact, 160), unavailable: txt(c.unavailable, 200),
+  }
   return s
 }
 
