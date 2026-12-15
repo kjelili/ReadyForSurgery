@@ -24,7 +24,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp}'],
-        navigateFallback: '/index.html',
+        navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/\.well-known\//],
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname === '/hospital.json', handler: 'NetworkFirst', options: { cacheName: 'hospital-config', networkTimeoutSeconds: 4 } }],
       },
     }),
