@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CONTENT, GENERAL, GENERAL_CHECK, GENERAL_QS, PROCEDURES, SAFETY_EASY, SOURCES, procedureById, type Tip } from './data/content'
 import { leafletsFor, loadHospital, telHref, type Hospital } from './lib/hospital'
 import { speak, speechSupported, stopSpeaking } from './lib/speech'
-import { waitReminders } from './lib/wait'
+import { addDays, eighteenWeekDate, waitReminders, waitStage, weeksWaited } from './lib/wait'
 import { YourWait } from './views/YourWait'
 import { MyCard } from './views/MyCard'
 import { CheckIn } from './views/CheckIn'
@@ -13,10 +13,15 @@ import { buildIcs, planReminders } from './lib/ics'
 import { daysUntil, emptyState, formatDate, loadState, localDate, newId, saveState, type State } from './lib/storage'
 import { AccessibilityStatement, Privacy } from './pages'
 
-type Route = 'home' | 'privacy' | 'accessibility' | 'checkin' | 'letter' | 'move'
-const ROUTES: Route[] = ['privacy', 'accessibility', 'checkin', 'letter', 'move']
-const routeFromHash = (): Route => (ROUTES as string[]).includes(location.hash.slice(1)) ? (location.hash.slice(1) as Route) : 'home'
-const NAV: [Route, string, string][] = [['home', 'Prepare', 'Prepare'], ['checkin', 'Still waiting?', 'Still waiting?'], ['letter', 'Read a letter', 'Read a letter'], ['move', 'Move hospital', 'Move hospital']]
+type Route = 'home' | 'prepare' | 'todo' | 'hospital' | 'more' | 'wait' | 'card' | 'checkin' | 'letter' | 'move' | 'privacy' | 'accessibility'
+const ROUTES: Route[] = ['prepare', 'todo', 'hospital', 'more', 'wait', 'card', 'checkin', 'letter', 'move', 'privacy', 'accessibility']
+const TITLE: Record<Route, string> = { home: 'Today', prepare: 'Prepare', todo: 'To do', hospital: 'Hospital', more: 'More', wait: 'Your dates', card: 'My hospital card', checkin: 'Still waiting?', letter: 'Read a letter', move: 'Move hospital', privacy: 'Privacy', accessibility: 'Accessibility' }
+const TABS: [Route, string, string][] = [['home', 'Today', 'today'], ['prepare', 'Prepare', 'prepare'], ['todo', 'To do', 'todo'], ['hospital', 'Hospital', 'hospital'], ['more', 'More', 'more']]
+const UNDER: Partial<Record<Route, Route>> = { wait: 'hospital', card: 'hospital', checkin: 'hospital', letter: 'hospital', move: 'hospital', privacy: 'more', accessibility: 'more' }
+function parseHash(): { route: Route; focus: string } {
+  const [r, f] = location.hash.slice(1).split('/')
+  return { route: (ROUTES as string[]).includes(r) ? (r as Route) : 'home', focus: f ?? '' }
+}
 
 function download(name: string, blob: Blob) {
   const a = document.createElement('a')
@@ -30,7 +35,7 @@ function download(name: string, blob: Blob) {
 
 export default function App() {
   const [s, setS] = useState<State>(() => loadState())
-  const [route, setRoute] = useState<Route>(routeFromHash)
+  const [route, setRoute] = useState<Route>(() => parseHash().route)
   const [tab, setTab] = useState<'gen' | 'proc'>(() => (s.proc ? 'proc' : 'gen'))
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
@@ -58,15 +63,21 @@ export default function App() {
   const listenProps = { canSpeak, speaking, listen, easy: s.easyRead }
   const offered = hospital?.procedures ? PROCEDURES.filter((p) => hospital.procedures!.includes(p.id)) : PROCEDURES
   useEffect(() => {
-    const on = () => {
-      const n = routeFromHash()
-      setRoute((prev) => { if (n !== prev) window.scrollTo(0, 0); return n })
-      // In-page links such as #refDate: show and focus that field once the page has rendered.
-      if (n === 'home' && location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } })
+    const go = (first: boolean) => {
+      const { route: n, focus } = parseHash()
+      stopSpeaking(); setSpeaking(null)
+      setRoute((prev) => { if (n !== prev && !first) window.scrollTo(0, 0); return n })
+      requestAnimationFrame(() => {
+        const el = focus ? document.getElementById(focus) : first ? null : document.getElementById('main')
+        if (el) { if (focus) el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: !focus }) }
+      })
     }
+    const on = () => go(false)
+    if (parseHash().focus) go(true)
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
+  useEffect(() => { document.title = route === 'home' ? 'ReadyForMySurgery – get ready while you wait for your operation' : `${TITLE[route]} – ReadyForMySurgery` }, [route])
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 4000); return () => clearTimeout(t) } }, [toast])
 
   const toggle = (key: 'done' | 'qsel', id: string) => setS((p) => {
@@ -109,7 +120,7 @@ export default function App() {
       const { buildPlan } = await import('./lib/pdf')
       download(`my-surgery-preparation-${today}.pdf`, buildPlan(s, new Date(), hospital).output('blob'))
       setToast('Your plan has been downloaded.')
-    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+    } catch { setToast("The PDF couldn't be created. Try again.") } finally { setBusy(false) }
   }
   async function cardPdf() {
     setBusy(true)
@@ -117,191 +128,238 @@ export default function App() {
       const { buildCard } = await import('./lib/cardPdf')
       download(`my-hospital-card-${today}.pdf`, buildCard(s, new Date(), hospital).output('blob'))
       setToast('Your hospital card has been downloaded. Print it and take it with you.')
-    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+    } catch { setToast("The PDF couldn't be created. Try again.") } finally { setBusy(false) }
   }
   function ics() {
     const text = buildIcs(reminders, new Date(), Math.random().toString(36).slice(2, 10))
     download('surgery-preparation-reminders.ics', new Blob([text], { type: 'text/calendar;charset=utf-8' }))
     setToast('Calendar file downloaded. Open it to add the reminders to your calendar.')
   }
+  const sizeBtn = (cls: string) => (
+    <button type="button" className={cls} aria-pressed={s.largeText} onClick={() => setS((p) => ({ ...p, largeText: !p.largeText }))}>
+      <Icon name="text" size={20} /><span>{s.largeText ? 'Smaller text' : 'Larger text'}</span>
+    </button>
+  )
+  const easyBtn = (cls: string) => (
+    <button type="button" className={cls} aria-pressed={s.easyRead} onClick={() => setS((p) => ({ ...p, easyRead: !p.easyRead }))}>
+      <Icon name="doc" size={20} /><span>{s.easyRead ? 'Standard wording' : 'Easy read'}</span>
+    </button>
+  )
+  const section = UNDER[route] ?? route
+
+  const safety = (
+    <section className="safety" aria-labelledby="h-safe">
+      <div className="sec-top">
+        <h2 id="h-safe"><Icon name="alert" /> Read this first</h2>
+        <ListenButton id="safety" label="Read this first" text={(s.easyRead ? SAFETY_EASY : SAFETY_FULL).join(' ')} {...listenProps} />
+      </div>
+      {s.easyRead ? (
+        <ul className="easy">{SAFETY_EASY.map((t) => <li key={t}>{t}</li>)}</ul>
+      ) : (
+        <ul>
+          <li>This is general information. It doesn't replace advice from your own doctors. <strong>Always follow your hospital's instructions</strong>, especially about eating, drinking and medicines before your operation.</li>
+          <li><strong>Don't stop or change any medicine</strong> unless your doctor, nurse or pharmacist tells you to.</li>
+          <li>If your symptoms get worse while you wait, contact your GP or hospital team, or get help from <a href="https://111.nhs.uk/" rel="noopener noreferrer" target="_blank">NHS 111</a> (call 111). In an emergency, call <strong>999</strong>.</li>
+        </ul>
+      )}
+    </section>
+  )
+
+  const remindersPanel = (
+    <section className="panel" aria-labelledby="h-plan">
+      <h2 id="h-plan">Your operation date and reminders</h2>
+      <div className="plan">
+        <div>
+          <label className="f" htmlFor="sDate">Operation date, if you know it (optional)</label>
+          <input id="sDate" type="date" min={today} value={s.surgeryDate} onChange={(e) => setS((p) => ({ ...p, surgeryDate: e.target.value }))} aria-describedby="sDateHelp" />
+          <p id="sDateHelp" className="hint">Only kept on this device. It's used to time your reminders.</p>
+          {days !== null && days >= 0 && <p className="countdown"><strong>{days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'} to go`}</strong>, {formatDate(s.surgeryDate)}</p>}
+        </div>
+        <div>
+          <h3>Your reminders ({reminders.length})</h3>
+          <ul className="rem">
+            {reminders.slice(0, 4).map((r) => <li key={r.date + r.title}><span>{new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{r.title.replace('ReadyForMySurgery: ', '')}</li>)}
+            {reminders.length > 4 && <li className="more">and {reminders.length - 4} more</li>}
+          </ul>
+        </div>
+      </div>
+      <div className="actions">
+        <button type="button" className="btn" onClick={ics}><Icon name="calendar" size={20} /> Add reminders to my calendar</button>
+        <button type="button" className="btn secondary" onClick={pdf} disabled={busy}><Icon name="doc" size={20} /> {busy ? 'Creating PDF…' : 'Download my plan (PDF)'}</button>
+      </div>
+      <p className="hint">The calendar file works with Google Calendar, Outlook and Apple Calendar.</p>
+    </section>
+  )
 
   return (
-    <>
-      <a className="skip" href="#main">Skip to content</a>
-      <header className="top">
-        <div className="wrap tools">
-          <a className="logo" href="#"><img src="/logo.svg" width="34" height="34" alt="" />ReadyForMySurgery</a>
-          <button type="button" className="size" aria-pressed={s.largeText} onClick={() => setS((p) => ({ ...p, largeText: !p.largeText }))}>
-            <span aria-hidden="true">A<span className="big">A</span></span> {s.largeText ? 'Smaller text' : 'Larger text'}
-          </button>
-          <button type="button" className="size" aria-pressed={s.easyRead} onClick={() => setS((p) => ({ ...p, easyRead: !p.easyRead }))}>
-            {s.easyRead ? 'Standard wording' : 'Easy read'}
-          </button>
-        </div>
-      </header>
-      {hospital && (
-        <div className="provider"><div className="wrap">
-          {hospital.logo && <img src={hospital.logo} alt="" height={32} />}
-          <span>Information for patients of <strong>{hospital.name}</strong></span>
-        </div></div>
-      )}
+    <div className="app">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+      <aside className="rail" aria-label="ReadyForMySurgery">
+        <a className="brand" href="#"><img src="/logo.svg" width="38" height="38" alt="" /><span>ReadyFor<br />MySurgery</span></a>
+        <nav aria-label="Main">
+          {TABS.map(([r, label, ic]) => <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={section === r ? 'page' : undefined}><Icon name={ic} size={22} /><span>{label}</span></a>)}
+        </nav>
+        <div className="rail-tools">{sizeBtn('chip')}{easyBtn('chip')}</div>
+      </aside>
 
-      <nav className="nav" aria-label="Main">
-        <div className="wrap">
-          {NAV.map(([r, label]) => <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={route === r ? 'page' : undefined}>{label}</a>)}
-        </div>
-      </nav>
+      <div className="frame">
+        <header className="appbar">
+          {UNDER[route] ? <a className="back" href={`#${UNDER[route]}`} aria-label={`Back to ${TITLE[UNDER[route]!]}`}><Icon name="arrowR" size={22} /></a>
+            : <a className="appbar-brand" href="#" aria-label="ReadyForMySurgery home"><img src="/logo.svg" width="30" height="30" alt="" /></a>}
+          <span className="appbar-title">{route === 'home' ? 'ReadyForMySurgery' : TITLE[route]}</span>
+          {sizeBtn('icon-btn')}
+        </header>
+        {hospital && (
+          <div className="provider">
+            {hospital.logo && <img src={hospital.logo} alt="" height={32} />}
+            <span>Information for patients of <strong>{hospital.name}</strong></span>
+          </div>
+        )}
 
-      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement />
-        : route === 'checkin' ? <CheckIn s={s} today={today} hospital={hospital} set={setS} toast={setToast} />
-        : route === 'letter' ? <LetterDecoder s={s} today={today} set={setS} toast={setToast} />
-        : route === 'move' ? <MoveHospital s={s} today={today} hospital={hospital} set={setS} toast={setToast} /> : (
-        <>
-          <section className="hero">
-            <div className="wrap">
-              <h1>Waiting for an operation? Use the time to get ready.</h1>
-              <p>People who prepare for surgery tend to have fewer complications and recover faster. Choose your operation for simple steps, a checklist, questions for your surgeon and calendar reminders.</p>
-              <p>No sign-up. Nothing you enter leaves this device.</p>
-            </div>
-          </section>
-
-          <main id="main" className="wrap" tabIndex={-1}>
-            <section className="safety" aria-labelledby="h-safe">
-              <div className="sec-top">
-                <h2 id="h-safe"><Icon name="alert" /> Read this first</h2>
-                <ListenButton id="safety" label="Read this first" text={(s.easyRead ? SAFETY_EASY : SAFETY_FULL).join(' ')} {...listenProps} />
-              </div>
-              {s.easyRead ? (
-                <ul className="easy">{SAFETY_EASY.map((t) => <li key={t}>{t}</li>)}</ul>
-              ) : (
-                <ul>
-                  <li>This is general information. It doesn't replace advice from your own doctors. <strong>Always follow your hospital's instructions</strong>, especially about eating, drinking and medicines before your operation.</li>
-                  <li><strong>Don't stop or change any medicine</strong> unless your doctor, nurse or pharmacist tells you to.</li>
-                  <li>If your symptoms get worse while you wait, contact your GP or hospital team, or get help from <a href="https://111.nhs.uk/" rel="noopener noreferrer" target="_blank">NHS 111</a> (call 111). In an emergency, call <strong>999</strong>.</li>
+        {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement />
+          : route === 'checkin' ? <CheckIn s={s} today={today} hospital={hospital} set={setS} toast={setToast} />
+          : route === 'letter' ? <LetterDecoder s={s} today={today} set={setS} toast={setToast} />
+          : route === 'move' ? <MoveHospital s={s} today={today} hospital={hospital} set={setS} toast={setToast} />
+          : route === 'wait' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">Your dates</h1>
+              <YourWait referral={s.referralDate} today={today} shortNotice={s.shortNotice} easy={s.easyRead}
+                onReferral={(d) => setS((p) => ({ ...p, referralDate: d }))} onShortNotice={(v) => setS((p) => ({ ...p, shortNotice: v }))} />
+              {remindersPanel}
+            </main>
+          ) : route === 'card' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">My hospital card</h1>
+              <MyCard card={s.card} easy={s.easyRead} busy={busy} onChange={(card) => setS((p) => ({ ...p, card }))} onPdf={cardPdf} />
+            </main>
+          ) : route === 'prepare' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">{s.easyRead ? 'Get ready for your operation' : 'Get ready while you wait'}</h1>
+              <p className="lead">{s.easyRead ? 'People who get ready have fewer problems and get better faster.' : 'People who prepare for surgery tend to have fewer complications and recover faster.'}</p>
+              <section className="panel" aria-labelledby="h-proc">
+                <h2 id="h-proc">Which operation are you waiting for?</h2>
+                <p className="sub">Not listed? Choose "Other planned surgery". The general advice applies to almost everyone.</p>
+                <div className="procs" role="group" aria-labelledby="h-proc">
+                  {offered.map((p) => (
+                    <button key={p.id} type="button" aria-pressed={s.proc === p.id} onClick={() => pick(p.id)}>
+                      <strong>{p.n}</strong><span>{p.s}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="panel" aria-labelledby="h-guide" ref={guideRef}>
+                <h2 id="h-guide">What to do while you wait</h2>
+                <p className="sub">{proc ? `Showing advice for: ${proc.n}.` : 'Choose your operation above to see extra advice for it.'}</p>
+                <div className="tabs" role="tablist" aria-label="Guidance">
+                  {(['gen', 'proc'] as const).map((k) => (
+                    <button key={k} role="tab" id={`tab-${k}`} aria-controls={`pan-${k}`} aria-selected={tab === k} tabIndex={tab === k ? 0 : -1}
+                      onClick={() => setTab(k)}
+                      onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = k === 'gen' ? 'proc' : 'gen'; setTab(n); document.getElementById(`tab-${n}`)?.focus() } }}>
+                      {k === 'gen' ? 'For everyone' : proc ? `For ${proc.n.toLowerCase()}` : 'For your operation'}
+                    </button>
+                  ))}
+                </div>
+                <div role="tabpanel" id="pan-gen" aria-labelledby="tab-gen" hidden={tab !== 'gen'}><Tips tips={GENERAL} {...listenProps} /></div>
+                <div role="tabpanel" id="pan-proc" aria-labelledby="tab-proc" hidden={tab !== 'proc'}>
+                  {proc ? <Tips tips={proc.tips} {...listenProps} /> : <p className="sub">Choose your operation above.</p>}
+                </div>
+              </section>
+              {hospital && <HospitalCard h={hospital} proc={s.proc} easy={s.easyRead} />}
+              <section className="panel" aria-labelledby="h-src">
+                <h2 id="h-src">Where this advice comes from</h2>
+                <ul className="src">
+                  {Object.values(SOURCES).map((x) => <li key={x.url}><a href={x.url} rel="noopener noreferrer" target="_blank">{x.name}</a> – {x.org}</li>)}
                 </ul>
-              )}
-            </section>
-
-            <section className="card" aria-labelledby="h-proc">
-              <h2 id="h-proc"><span className="step">1</span> Which operation are you waiting for?</h2>
-              <p className="sub">Not listed? Choose "Other planned surgery". The general advice applies to almost everyone.</p>
-              <div className="procs" role="group" aria-labelledby="h-proc">
-                {offered.map((p) => (
-                  <button key={p.id} type="button" aria-pressed={s.proc === p.id} onClick={() => pick(p.id)}>
-                    <strong>{p.n}</strong><span>{p.s}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="card" aria-labelledby="h-guide" ref={guideRef}>
-              <h2 id="h-guide"><span className="step">2</span> What to do while you wait</h2>
-              <p className="sub">{proc ? `Showing advice for: ${proc.n}.` : 'Choose your operation above to see extra advice for it.'}</p>
-              <div className="tabs" role="tablist" aria-label="Guidance">
-                {(['gen', 'proc'] as const).map((k) => (
-                  <button key={k} role="tab" id={`tab-${k}`} aria-controls={`pan-${k}`} aria-selected={tab === k} tabIndex={tab === k ? 0 : -1}
-                    onClick={() => setTab(k)}
-                    onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = k === 'gen' ? 'proc' : 'gen'; setTab(n); document.getElementById(`tab-${n}`)?.focus() } }}>
-                    {k === 'gen' ? 'For everyone' : proc ? `For ${proc.n.toLowerCase()}` : 'For your operation'}
-                  </button>
-                ))}
-              </div>
-              <div role="tabpanel" id="pan-gen" aria-labelledby="tab-gen" hidden={tab !== 'gen'}><Tips tips={GENERAL} {...listenProps} /></div>
-              <div role="tabpanel" id="pan-proc" aria-labelledby="tab-proc" hidden={tab !== 'proc'}>
-                {proc ? <Tips tips={proc.tips} {...listenProps} /> : <p className="sub">Choose your operation in step 1.</p>}
-              </div>
-            </section>
-
-            {hospital && <HospitalCard h={hospital} proc={s.proc} easy={s.easyRead} />}
-
-            <section className="card" aria-labelledby="h-check">
-              <h2 id="h-check"><span className="step">3</span> My checklist</h2>
-              <div className="meter"><span>{doneCount} of {checks.length} done</span><div className="bar" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={checks.length} aria-valuenow={doneCount}><span style={{ width: `${checks.length ? (doneCount / checks.length) * 100 : 0}%` }} /></div></div>
-              <ul className="list">
-                {checks.map((c) => (
-                  <li key={c.id} className={s.done[c.id] ? 'is-done' : ''}>
-                    <input type="checkbox" id={`ck-${c.id}`} checked={!!s.done[c.id]} onChange={() => toggle('done', c.id)} />
-                    <label htmlFor={`ck-${c.id}`}>{c.t} <span className="when">{c.w}</span></label>
-                    {'custom' in c && <button type="button" className="rm" onClick={() => removeCustom('customChecks', c.id)} aria-label={`Remove: ${c.t}`}>Remove</button>}
-                  </li>
-                ))}
-              </ul>
-              <form className="addrow" onSubmit={(e) => addCustom(e, 'customChecks')}>
-                <label htmlFor="addCheck" className="vh">Add your own checklist item</label>
-                <input id="addCheck" name="t" maxLength={140} placeholder="Add your own, e.g. ask a neighbour to feed the cat" autoComplete="off" />
-                <button className="btn secondary" type="submit">Add</button>
-              </form>
-            </section>
-
-            <section className="card" aria-labelledby="h-qs">
-              <h2 id="h-qs"><span className="step">4</span> Questions to ask your surgeon</h2>
-              <p className="sub">Tick the ones you want to ask. They go into your printable plan with space for notes.</p>
-              <ul className="bran" aria-label="Four key questions">
-                <li><b>B</b>What are the <strong>benefits</strong>?</li><li><b>R</b>What are the <strong>risks</strong>?</li>
-                <li><b>A</b>What are the <strong>alternatives</strong>?</li><li><b>N</b>What if I do <strong>nothing</strong>?</li>
-              </ul>
-              <ul className="list">
-                {qs.map((q) => (
-                  <li key={q.id}>
-                    <input type="checkbox" id={`q-${q.id}`} checked={!!s.qsel[q.id]} onChange={() => toggle('qsel', q.id)} />
-                    <label htmlFor={`q-${q.id}`}>{q.t}</label>
-                    {'custom' in q && <button type="button" className="rm" onClick={() => removeCustom('customQs', q.id)} aria-label={`Remove: ${q.t}`}>Remove</button>}
-                  </li>
-                ))}
-              </ul>
-              <form className="addrow" onSubmit={(e) => addCustom(e, 'customQs')}>
-                <label htmlFor="addQ" className="vh">Add your own question</label>
-                <input id="addQ" name="t" maxLength={200} placeholder="Add your own question" autoComplete="off" />
-                <button className="btn secondary" type="submit">Add</button>
-              </form>
-            </section>
-
-            <YourWait referral={s.referralDate} today={today} shortNotice={s.shortNotice} easy={s.easyRead}
-              onReferral={(d) => setS((p) => ({ ...p, referralDate: d }))} onShortNotice={(v) => setS((p) => ({ ...p, shortNotice: v }))} />
-
-            <MyCard card={s.card} easy={s.easyRead} busy={busy} onChange={(card) => setS((p) => ({ ...p, card }))} onPdf={cardPdf} />
-
-            <section className="card" aria-labelledby="h-plan">
-              <h2 id="h-plan"><span className="step">7</span> Reminders and your plan</h2>
-              <div className="plan">
-                <div>
-                  <label className="f" htmlFor="sDate">Operation date, if you know it (optional)</label>
-                  <input id="sDate" type="date" min={today} value={s.surgeryDate} onChange={(e) => setS((p) => ({ ...p, surgeryDate: e.target.value }))} aria-describedby="sDateHelp" />
-                  <p id="sDateHelp" className="hint">Only kept on this device. It's used to time your reminders.</p>
-                  {days !== null && days >= 0 && <p className="countdown"><strong>{days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'} to go`}</strong> · {formatDate(s.surgeryDate)}</p>}
+              </section>
+            </main>
+          ) : route === 'todo' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">To do</h1>
+              <section className="panel" aria-labelledby="h-check">
+                <div className="todo-head">
+                  <h2 id="h-check">My checklist</h2>
+                  <Donut done={doneCount} total={checks.length} />
                 </div>
-                <div>
-                  <h3>Your reminders ({reminders.length})</h3>
-                  <ul className="rem">
-                    {reminders.slice(0, 4).map((r) => <li key={r.date + r.title}><span>{new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{r.title.replace('ReadyForMySurgery: ', '')}</li>)}
-                    {reminders.length > 4 && <li className="more">and {reminders.length - 4} more</li>}
-                  </ul>
-                </div>
-              </div>
-              <div className="actions">
-                <button type="button" className="btn" onClick={ics}><Icon name="calendar" size={20} /> Add reminders to my calendar</button>
-                <button type="button" className="btn" onClick={pdf} disabled={busy}><Icon name="doc" size={20} /> {busy ? 'Creating PDF…' : 'Download my plan (PDF)'}</button>
-                <button type="button" className="btn secondary" onClick={() => dlg.current?.showModal()}>Clear everything</button>
-              </div>
-              <p className="hint">The calendar file works with Google Calendar, Outlook and Apple Calendar.</p>
-            </section>
-
-            <section className="card" aria-labelledby="h-src">
-              <h2 id="h-src">Where this advice comes from</h2>
-              <ul className="src">
-                {Object.values(SOURCES).map((x) => <li key={x.url}><a href={x.url} rel="noopener noreferrer" target="_blank">{x.name}</a> – {x.org}</li>)}
+                <div className="meter"><span>{doneCount} of {checks.length} done</span><div className="bar" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={checks.length} aria-valuenow={doneCount}><span style={{ width: `${checks.length ? (doneCount / checks.length) * 100 : 0}%` }} /></div></div>
+                {!proc && <p className="hint">Choose your operation on the <a href="#prepare">Prepare</a> page to add items for it.</p>}
+                <ul className="list">
+                  {checks.map((c) => (
+                    <li key={c.id} className={s.done[c.id] ? 'is-done' : ''}>
+                      <input type="checkbox" id={`ck-${c.id}`} checked={!!s.done[c.id]} onChange={() => toggle('done', c.id)} />
+                      <label htmlFor={`ck-${c.id}`}>{c.t} <span className="when">{c.w}</span></label>
+                      {'custom' in c && <button type="button" className="rm" onClick={() => removeCustom('customChecks', c.id)} aria-label={`Remove: ${c.t}`}>Remove</button>}
+                    </li>
+                  ))}
+                </ul>
+                <form className="addrow" onSubmit={(e) => addCustom(e, 'customChecks')}>
+                  <label htmlFor="addCheck" className="vh">Add your own checklist item</label>
+                  <input id="addCheck" name="t" maxLength={140} placeholder="Add your own, e.g. ask a neighbour to feed the cat" autoComplete="off" />
+                  <button className="btn secondary" type="submit">Add</button>
+                </form>
+              </section>
+              <section className="panel" aria-labelledby="h-qs">
+                <h2 id="h-qs">Questions to ask your surgeon</h2>
+                <p className="sub">Tick the ones you want to ask. They go into your printable plan with space for notes.</p>
+                <ul className="bran" aria-label="Four key questions">
+                  <li><b>B</b>What are the <strong>benefits</strong>?</li><li><b>R</b>What are the <strong>risks</strong>?</li>
+                  <li><b>A</b>What are the <strong>alternatives</strong>?</li><li><b>N</b>What if I do <strong>nothing</strong>?</li>
+                </ul>
+                <ul className="list">
+                  {qs.map((q) => (
+                    <li key={q.id}>
+                      <input type="checkbox" id={`q-${q.id}`} checked={!!s.qsel[q.id]} onChange={() => toggle('qsel', q.id)} />
+                      <label htmlFor={`q-${q.id}`}>{q.t}</label>
+                      {'custom' in q && <button type="button" className="rm" onClick={() => removeCustom('customQs', q.id)} aria-label={`Remove: ${q.t}`}>Remove</button>}
+                    </li>
+                  ))}
+                </ul>
+                <form className="addrow" onSubmit={(e) => addCustom(e, 'customQs')}>
+                  <label htmlFor="addQ" className="vh">Add your own question</label>
+                  <input id="addQ" name="t" maxLength={200} placeholder="Add your own question" autoComplete="off" />
+                  <button className="btn secondary" type="submit">Add</button>
+                </form>
+              </section>
+            </main>
+          ) : route === 'hospital' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">Hospital</h1>
+              <p className="lead">{s.easyRead ? 'Help with letters, messages and your place on the list.' : 'Help with your letters, waiting-list messages and your rights while you wait.'}</p>
+              <ul className="hub">
+                <HubLink href="#wait" icon="clock" title="Your dates" text={s.referralDate ? `Referred ${formatDate(s.referralDate)}${s.surgeryDate ? `. Operation ${formatDate(s.surgeryDate)}` : ''}` : 'Add your referral and operation dates'} />
+                <HubLink href="#letter" icon="letter" title="Read a letter" text="Turn a hospital letter into calendar appointments" />
+                <HubLink href="#checkin" icon="chat" title="Still waiting?" text="Reply to a 'do you still need treatment?' message" />
+                <HubLink href="#move" icon="move" title="Move hospital" text={waitStage(s.referralDate, today) === 'over18' ? 'You have waited over 18 weeks: you can ask to move' : 'Ask to be treated sooner after 18 weeks'} flag={waitStage(s.referralDate, today) === 'over18'} />
+                <HubLink href="#card" icon="idcard" title="My hospital card" text="Medicines, allergies and support needs to print" />
               </ul>
-            </section>
-          </main>
-        </>
-      )}
+            </main>
+          ) : route === 'more' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">More</h1>
+              <section className="panel" aria-labelledby="h-view">
+                <h2 id="h-view">Reading</h2>
+                <div className="actions">{sizeBtn('chip')}{easyBtn('chip')}</div>
+                {canSpeak && <p className="hint">Press <strong>Listen</strong> next to any advice to hear it read aloud.</p>}
+              </section>
+              {remindersPanel}
+              <section className="panel" aria-labelledby="h-about">
+                <h2 id="h-about">About ReadyForMySurgery</h2>
+                <p>An independent information tool. It is not a medical device, doesn't give personal medical advice, and is not affiliated with or endorsed by the NHS.</p>
+                <p className="sub">Content version {CONTENT.version}, last reviewed {formatDate(CONTENT.reviewed)}{CONTENT.reviewer ? `, clinically reviewed by ${CONTENT.reviewer}` : ''}. <a href="#privacy">Privacy notice</a>. <a href="#accessibility">Accessibility statement</a>.</p>
+                <button type="button" className="btn ghost-danger" onClick={() => dlg.current?.showModal()}>Clear everything</button>
+              </section>
+            </main>
+          ) : (
+            <Today s={s} today={today} proc={proc?.n ?? null} checks={checks} doneCount={doneCount} onToggle={(id) => toggle('done', id)} safety={safety} />
+          )}
 
-      <footer>
-        <div className="wrap">
-          <p>ReadyForMySurgery is an independent information tool. It is not a medical device, doesn't give personal medical advice, and is not affiliated with or endorsed by the NHS.</p>
-          <p>Content version {CONTENT.version}, last reviewed {formatDate(CONTENT.reviewed)}{CONTENT.reviewer ? `, clinically reviewed by ${CONTENT.reviewer}` : ''}. <a href="#privacy">Privacy</a> · <a href="#accessibility">Accessibility statement</a></p>
-        </div>
-      </footer>
+        <footer className="foot">
+          <p>General information, not medical advice. Not affiliated with the NHS. <a href="#privacy">Privacy</a>. <a href="#accessibility">Accessibility</a>.</p>
+        </footer>
+      </div>
+
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map(([r, label, ic]) => <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={section === r ? 'page' : undefined}><Icon name={ic} size={24} /><span>{label}</span></a>)}
+      </nav>
 
       <dialog ref={dlg} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Clear everything?</h2>
@@ -312,7 +370,95 @@ export default function App() {
         </div>
       </dialog>
       <div className="toast" role="status" aria-live="polite">{toast}</div>
-    </>
+    </div>
+  )
+}
+
+function HubLink({ href, icon, title, text, flag }: { href: string; icon: string; title: string; text: string; flag?: boolean }) {
+  return (
+    <li><a href={href} className={flag ? 'flag' : undefined}><span className="hub-ic"><Icon name={icon} size={24} /></span><span className="hub-t"><strong>{title}</strong><span>{text}</span></span><Icon name="arrowR" size={20} /></a></li>
+  )
+}
+
+function Donut({ done, total }: { done: number; total: number }) {
+  const p = total ? done / total : 0
+  return (
+    <span className="donut" style={{ ['--p' as string]: `${p * 100}%` }} aria-hidden="true"><span>{Math.round(p * 100)}%</span></span>
+  )
+}
+
+/** The wait as a line: referral, the 18-week mark, today and the operation. */
+function Journey({ referral, surgery, today, easy }: { referral: string; surgery: string; today: string; easy: boolean }) {
+  const toDays = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86_400_000)
+  const start = referral || today
+  const end = surgery && surgery > today ? surgery : addDays(today, Math.max(56, referral ? Math.min(140, toDays(referral, today)) : 56))
+  const span = Math.max(1, toDays(start, end))
+  const at = (d: string) => `${Math.min(100, Math.max(0, (toDays(start, d) / span) * 100))}%`
+  const wk18 = referral ? eighteenWeekDate(referral) : ''
+  const short = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const daysLeft = surgery ? toDays(today, surgery) : null
+  return (
+    <div className="journey" aria-hidden="true">
+      <div className="j-track">
+        <span className="j-done" style={{ width: at(today) }} />
+        {referral && <span className="j-pt j-start" style={{ left: '0%' }}><i /><b>Referred</b><em>{short(referral)}</em></span>}
+        {wk18 && wk18 > start && wk18 < end && <span className="j-pt j-18" style={{ left: at(wk18) }}><i /><b>{easy ? '18 weeks' : '18-week mark'}</b><em>{short(wk18)}</em></span>}
+        <span className="j-pt j-today" style={{ left: at(today) }}><i /><b>Today</b></span>
+        <span className={`j-pt j-end${surgery ? '' : ' unknown'}`} style={{ left: '100%' }}><i /><b>{surgery ? 'Operation' : 'Operation date not known'}</b>{surgery && <em>{short(surgery)}{daysLeft !== null && daysLeft >= 0 ? `, ${daysLeft} days` : ''}</em>}</span>
+      </div>
+    </div>
+  )
+}
+
+function Today({ s, today, proc, checks, doneCount, onToggle, safety }: { s: State; today: string; proc: string | null; checks: { id: string; t: string; w: string }[]; doneCount: number; onToggle: (id: string) => void; safety: ReactNode }) {
+  const easy = s.easyRead
+  const stage = waitStage(s.referralDate, today)
+  const weeks = stage === 'under18' || stage === 'over18' ? weeksWaited(s.referralDate, today) : null
+  const days = s.surgeryDate ? daysUntil(s.surgeryDate) : null
+  const order = ['Now', 'Before', 'Week before', 'Day before', 'Mine']
+  const next = checks.filter((c) => !s.done[c.id]).sort((a, b) => order.indexOf(a.w) - order.indexOf(b.w)).slice(0, 3)
+  const headline = days !== null && days >= 0 ? (days === 0 ? 'Your operation is today' : `${days} day${days === 1 ? '' : 's'} to your operation`)
+    : weeks !== null ? `Week ${weeks + 1} of your wait` : easy ? 'Get ready for your operation' : 'Get ready while you wait'
+  const sub = days !== null && days >= 0 ? `${proc ? `${proc}, ` : ''}${formatDate(s.surgeryDate)}` : weeks !== null ? `Referred ${formatDate(s.referralDate)}${proc ? `. ${proc}` : ''}` : (easy ? 'Add your dates to see your wait.' : 'Add your referral date to see your wait at a glance.')
+  return (
+    <main id="main" className="wrap today" tabIndex={-1}>
+      <section className="hero-card" aria-labelledby="h-today">
+        <h1 id="h-today">{headline}</h1>
+        <p className="hero-sub">{sub}</p>
+        {(s.referralDate || s.surgeryDate) ? <Journey referral={stage === 'future' ? '' : s.referralDate} surgery={s.surgeryDate} today={today} easy={easy} />
+          : <a className="btn on-brand" href="#wait/refDate">Add my dates<Icon name="arrowR" size={20} /></a>}
+        {stage === 'over18' && <a className="hero-flag" href="#move">You've waited over 18 weeks. You can ask to be treated sooner somewhere else.</a>}
+      </section>
+
+      <div className="today-grid">
+        <section className="panel" aria-labelledby="h-next">
+          <div className="todo-head"><h2 id="h-next">Up next</h2><Donut done={doneCount} total={checks.length} /></div>
+          {next.length === 0 ? <p className="empty">Everything on your checklist is done.</p> : (
+            <ul className="list">
+              {next.map((c) => (
+                <li key={c.id}>
+                  <input type="checkbox" id={`nx-${c.id}`} checked={false} onChange={() => onToggle(c.id)} />
+                  <label htmlFor={`nx-${c.id}`}>{c.t} <span className="when">{c.w}</span></label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <a className="more-link" href="#todo">{doneCount} of {checks.length} done. See your full checklist</a>
+        </section>
+
+        <section className="panel" aria-labelledby="h-quick">
+          <h2 id="h-quick">Quick help</h2>
+          <ul className="hub compact">
+            {!proc && <HubLink href="#prepare" icon="prepare" title="Choose your operation" text="Get advice for the operation you're waiting for" />}
+            <HubLink href="#letter" icon="letter" title="Read a letter" text="Add appointments to your calendar" />
+            <HubLink href="#checkin" icon="chat" title="Still waiting?" text="Reply to the hospital and keep your place" />
+            <HubLink href="#card" icon="idcard" title="My hospital card" text="Your medicines and needs, ready to print" />
+          </ul>
+        </section>
+      </div>
+
+      {safety}
+    </main>
   )
 }
 
@@ -360,7 +506,7 @@ function Tips({ tips, ...lp }: ListenProps & { tips: Tip[] }) {
 function HospitalCard({ h, proc, easy }: { h: Hospital; proc: string | null; easy: boolean }) {
   const leaflets = leafletsFor(h, proc)
   return (
-    <section className="card hosp" aria-labelledby="h-hosp">
+    <section className="panel hosp" aria-labelledby="h-hosp">
       <h2 id="h-hosp">{easy ? `Help from ${h.name}` : `From your hospital: ${h.name}`}</h2>
       {h.note && <p>{h.note}</p>}
       {h.contacts.length > 0 && (

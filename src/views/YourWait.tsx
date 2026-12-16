@@ -7,8 +7,8 @@ export function YourWait({ referral, today, shortNotice, easy, onReferral, onSho
   const stage = waitStage(referral, today)
   const weeks = referral && stage !== 'future' ? weeksWaited(referral, today) : 0
   return (
-    <section className="card" aria-labelledby="h-wait">
-      <h2 id="h-wait"><span className="step">5</span> {easy ? 'Your place on the waiting list' : 'Your place on the waiting list (NHS England)'}</h2>
+    <section className="panel" aria-labelledby="h-wait">
+      <h2 id="h-wait">{easy ? 'Your place on the waiting list' : 'Your place on the waiting list (NHS England)'}</h2>
       <p className="sub">{easy ? 'Know your rights, and do not lose your place.' : 'Know your rights while you wait, and make sure you do not lose your place.'}</p>
       <label className="f" htmlFor="refDate">{easy ? 'When were you referred?' : 'Date you were referred (optional)'}</label>
       <input id="refDate" type="date" max={today} value={referral} onChange={(e) => onReferral(e.target.value)} aria-describedby="refHelp" />

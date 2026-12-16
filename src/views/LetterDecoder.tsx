@@ -51,7 +51,7 @@ export function LetterDecoder({ s, today, set, toast }: Props) {
 
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-lt">
+      <section className="panel" aria-labelledby="h-lt">
         <h1 id="h-lt" className="h1">{easy ? 'Understand your hospital letter' : 'Make sense of your hospital letter'}</h1>
         <p>{easy ? 'Copy the words from your letter and paste them here. We find the dates, times, places and phone numbers. Then you can add them to your calendar.' : 'Paste the text of a hospital letter, email or NHS App message. We pick out the dates, times, places, phone numbers and instructions, so you can add the appointments to your calendar.'}</p>
         <p className="hint">{easy ? 'Your letter stays on this device. It is not saved or sent.' : 'The text is read on this device only. It isn\'t saved or uploaded, and it\'s cleared when you leave the page.'} Got a paper letter? On most phones you can copy text from a photo: open the photo and press on the words.</p>
@@ -65,7 +65,7 @@ export function LetterDecoder({ s, today, set, toast }: Props) {
 
       {res && (
         <>
-          <section className="card" aria-labelledby="h-ev">
+          <section className="panel" aria-labelledby="h-ev">
             <h2 id="h-ev">{easy ? 'Dates we found' : 'Appointments and dates'}</h2>
             {events.length === 0 ? <p>No dates found. Check that you pasted the whole letter.</p> : (
               <>
@@ -100,7 +100,7 @@ export function LetterDecoder({ s, today, set, toast }: Props) {
           </section>
 
           {res.instructions.length > 0 && (
-            <section className="card" aria-labelledby="h-ins">
+            <section className="panel" aria-labelledby="h-ins">
               <h2 id="h-ins">{easy ? 'Things your letter asks you to do' : 'Instructions in your letter'}</h2>
               <p className="sub">{easy ? 'These are copied from your letter. Some may be missing, so read all of your letter. Do what it says. Ask the hospital if you are not sure.' : 'Copied word for word from your letter, so they\'re easy to find. This list may not include every instruction: read your whole letter, follow it exactly, and call the hospital if anything is unclear.'}</p>
               <ul className="ins">{res.instructions.map((t) => <li key={t}>{t}</li>)}</ul>
@@ -108,7 +108,7 @@ export function LetterDecoder({ s, today, set, toast }: Props) {
           )}
 
           {(res.phones.length > 0 || refRows.length > 0) && (
-            <section className="card" aria-labelledby="h-con">
+            <section className="panel" aria-labelledby="h-con">
               <h2 id="h-con">{easy ? 'Phone numbers and your details' : 'Phone numbers and reference details'}</h2>
               {res.phones.length > 0 && <ul className="contacts">{res.phones.map((p) => <li key={p.number}><strong>{p.label}</strong> <a href={telHref(p.number)}>{p.number}</a></li>)}</ul>}
               {refRows.length > 0 && (

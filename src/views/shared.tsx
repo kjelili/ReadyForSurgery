@@ -76,7 +76,7 @@ export function ReplyLog({ log, today, easy, preset, onChange, onCopied }: LogPr
   const sorted = [...log].sort((a, b) => b.date.localeCompare(a.date))
   const text = () => ['My record of contact with the hospital about my waiting list', '', ...sorted.map((e) => `${fmtDate(e.date)}: ${KIND_LABEL[e.kind]} (${CHANNEL_LABEL[e.how]})${e.note ? `. ${e.note}` : ''}`)].join('\n')
   return (
-    <section className="card" aria-labelledby={`${id}-h`} id="record">
+    <section className="panel" aria-labelledby={`${id}-h`} id="record">
       <h2 id={`${id}-h`}>{easy ? 'My record of replies' : 'Your record of replies'}</h2>
       <p className="sub">{easy ? 'Write down each time you reply. If you are taken off the list by mistake, this shows you replied.' : 'Note each time you reply or contact the hospital. If you are removed from the list by mistake, this record helps show you still wanted treatment and when you said so.'}</p>
       {sorted.length > 0 ? (

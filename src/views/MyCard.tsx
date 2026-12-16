@@ -6,8 +6,8 @@ export function MyCard({ card, easy, onChange, onPdf, busy }: Props) {
   const set = <K extends keyof Card>(k: K, v: Card[K]) => onChange({ ...card, [k]: v })
   const setMed = (i: number, k: keyof Medicine, v: string) => set('meds', card.meds.map((m, j) => (j === i ? { ...m, [k]: v } : m)))
   return (
-    <section className="card" aria-labelledby="h-card">
-      <h2 id="h-card"><span className="step">6</span> {easy ? 'My details for the hospital' : 'My details for the hospital'}</h2>
+    <section className="panel" aria-labelledby="h-card">
+      <h2 id="h-card">{easy ? 'My details for the hospital' : 'My details for the hospital'}</h2>
       <p className="sub">{easy ? 'Fill this in and print it. Take it to your pre-assessment.' : 'Pre-assessment staff ask for these details. Fill them in once, print the card and take it with you. It stays on this device.'}</p>
 
       <h3 id="h-meds">{easy ? 'My medicines' : 'Medicines I take'}</h3>

@@ -34,13 +34,13 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
 
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-mv">
+      <section className="panel" aria-labelledby="h-mv">
         <h1 id="h-mv" className="h1">{easy ? 'Waited more than 18 weeks? You can ask to move hospital' : 'Waited more than 18 weeks? Ask to be treated sooner somewhere else'}</h1>
         <p>{easy ? 'In England, if you have waited more than 18 weeks, you can ask to be treated at another hospital that can see you sooner. It is free.' : 'In England, if you\'ve waited more than 18 weeks for non-urgent, consultant-led treatment, you have the legal right to ask to move to another provider that could treat you sooner. That can be an NHS hospital or an independent hospital that treats NHS patients, at no cost to you.'}</p>
 
         <div className={`wait-box${canAsk ? ' over' : ''}`}>
-          {stage === 'none' && <p>{easy ? 'First, tell us when you were referred.' : 'Add the date you were referred to check whether you can ask.'} <a href="#refDate">{easy ? 'Add my referral date' : 'Add your referral date'}</a> <span className="hint">(It's often on your first hospital letter. The <a href="#letter">letter reader</a> can find it.)</span></p>}
-          {stage === 'future' && <p>Your referral date is in the future. <a href="#refDate">Check your referral date</a>.</p>}
+          {stage === 'none' && <p>{easy ? 'First, tell us when you were referred.' : 'Add the date you were referred to check whether you can ask.'} <a href="#wait/refDate">{easy ? 'Add my referral date' : 'Add your referral date'}</a> <span className="hint">(It's often on your first hospital letter. The <a href="#letter">letter reader</a> can find it.)</span></p>}
+          {stage === 'future' && <p>Your referral date is in the future. <a href="#wait/refDate">Check your referral date</a>.</p>}
           {stage === 'under18' && <p><strong>{weeks} week{weeks === 1 ? '' : 's'} since referral.</strong> {easy ? `You can ask from ${fmtDate(eighteenWeekDate(s.referralDate))}.` : `You can ask to move from ${fmtDate(eighteenWeekDate(s.referralDate))}. You can still prepare your message now.`}</p>}
           {canAsk && <p className="wait-big"><strong>{weeks} weeks</strong> since referral: {easy ? 'you can ask to move.' : 'you can ask to move now.'}</p>}
         </div>
@@ -56,7 +56,7 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
         </ul>
       </section>
 
-      <section className="card" aria-labelledby="h-pref">
+      <section className="panel" aria-labelledby="h-pref">
         <h2 id="h-pref"><span className="step">1</span> {easy ? 'What would suit you?' : 'Your preferences'}</h2>
         <fieldset className="opts">
           <legend className="f">{easy ? 'How far could you travel?' : 'How far would you travel for treatment?'}</legend>
@@ -70,7 +70,7 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
         <p className="hint">If you get certain benefits or have a low income, you may be able to claim back travel costs through the <a href="https://www.nhs.uk/nhs-services/help-with-health-costs/healthcare-travel-costs-scheme-htcs/" rel="noopener noreferrer" target="_blank">Healthcare Travel Costs Scheme</a>.</p>
       </section>
 
-      <section className="card" aria-labelledby="h-msg">
+      <section className="panel" aria-labelledby="h-msg">
         <h2 id="h-msg"><span className="step">2</span> {easy ? 'Your message' : 'Your request'}</h2>
         <div className="tabs" role="group" aria-label="Who to send it to">
           <button type="button" aria-pressed={who === 'hospital'} onClick={() => setWho('hospital')}>{easy ? 'To the hospital' : 'First: ask the hospital'}</button>

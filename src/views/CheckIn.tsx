@@ -33,12 +33,12 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
 
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-ci">
+      <section className="panel" aria-labelledby="h-ci">
         <h1 id="h-ci" className="h1">{easy ? 'Has the hospital asked if you still need treatment?' : 'Has the hospital asked whether you still need treatment?'}</h1>
         <p>{easy ? 'Hospitals check their waiting lists. They send a text or letter. If you do not reply, you could lose your place. This page helps you reply safely.' : 'Hospitals regularly check their waiting lists by text, letter or phone. If you don\'t reply you could be taken off the list. This page helps you check the message is real, reply clearly, and keep a record that you did.'}</p>
       </section>
 
-      <section className="card" aria-labelledby="h-scam">
+      <section className="panel" aria-labelledby="h-scam">
         <h2 id="h-scam"><span className="step">1</span> {easy ? 'Check the message is real' : 'Check the message first'}</h2>
         <p className="sub">{easy ? 'Paste the text or email here. We look for signs of a scam. Nothing is sent anywhere.' : 'Fake NHS texts are common. Paste the text or email here and we\'ll look for common scam signs. It\'s checked on this device and never sent anywhere.'}</p>
         <label className="f" htmlFor="pasted">The message you received</label>
@@ -54,7 +54,7 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
         )}
       </section>
 
-      <section className="card" aria-labelledby="h-reply">
+      <section className="panel" aria-labelledby="h-reply">
         <h2 id="h-reply"><span className="step">2</span> {easy ? 'What do you want to tell them?' : 'Your answer'}</h2>
         <p className="sub">{easy ? 'If the message has a link or form from the hospital, use that. You can also send this message.' : 'If the hospital gave you a link, form or phone number, use it. If it asked for a written reply, or you want to tell them more, use the message below.'}</p>
         <fieldset className="opts">
@@ -97,7 +97,7 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
         )}
 
         {status && <DetailsForm d={s.details} remember={s.rememberDetails} easy={easy} today={today} onChange={setDetails} onRemember={(v) => set((p) => ({ ...p, rememberDetails: v }))} />}
-        {status && !s.referralDate && <p className="hint">Tip: add your referral date on the <a href="#wait">preparation page</a> and it will be included.</p>}
+        {status && !s.referralDate && <p className="hint">Tip: add your referral date on the <a href="#wait/refDate">Your dates</a> page and it will be included.</p>}
         {msg && (
           <MessageBox m={msg} to={hospital?.waitingListEmail} toLabel="the waiting list office" fileName={`reply-to-hospital-${today}.txt`} easy={easy} onCopied={toast}
             onSent={() => { addLog({ date: today, kind: status === 'noneed' || status === 'contact' ? 'other' : 'checkin', how: hospital?.waitingListEmail ? 'email' : 'online', note: msg.subject }); toast('Added to your record below.') }} />

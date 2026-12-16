@@ -17,12 +17,25 @@ const P: Record<string, string> = {
   alert: 'M12 3 2 20h20L12 3ZM12 10v4M12 17h.01',
   calendar: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
   doc: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+  today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+  prepare: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  todo: 'M4 5h16v15H4zM8 10l2 2 4-4M8 16h8',
+  hospital: 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M12 8v5M9.5 10.5h5',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  letter: 'M4 5h16v14H4zM4 6l8 6 8-6',
+  chat: 'M4 5h16v11H9l-5 4V5ZM8 10h8',
+  move: 'M7 7h11l-3-3M17 17H6l3 3',
+  idcard: 'M3 6h18v13H3zM7 11a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 13h4',
+  arrowR: 'M9 5l7 7-7 7',
+  done: 'M5 12.5 10 17 19 7',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
+  text: 'M4 18 8.5 6h1L14 18M5.5 14h6M15 18l2.5-6.5h.5L20.5 18M15.8 16h4.4',
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
 }
 
 export function Icon({ name, size = 22 }: { name: string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 3.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={P[name] ?? P.doc} />
     </svg>
   )
