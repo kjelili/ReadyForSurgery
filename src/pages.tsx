@@ -4,7 +4,7 @@ export function Privacy() {
       <h1>Privacy notice</h1>
       <p className="sub">Last updated 15 December 2026</p>
       <h2>Summary</h2>
-      <p>ReadyForSurgery does not collect any information about you. Nothing you tick, type or choose is sent to us or anyone else.</p>
+      <p>ReadyForMySurgery does not collect any information about you. Nothing you tick, type or choose is sent to us or anyone else.</p>
       <h2>What is stored, and where</h2>
       <ul>
         <li><strong>Your operation type, checklist ticks, your own items, chosen questions, operation date and text-size setting</strong> are saved in your web browser on your own device, so they are still there when you come back.</li>
@@ -22,7 +22,7 @@ export function Privacy() {
       <p>Choose <em>Clear everything</em> in step 7 on the Prepare page, or clear this site's data in your browser settings.</p>
       <h2>Contact</h2>
       <p>Questions about privacy: <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com).</p>
-      <p><a href="#">Back to ReadyForSurgery</a></p>
+      <p><a href="#">Back to ReadyForMySurgery</a></p>
     </main>
   )
 }
@@ -32,7 +32,7 @@ export function AccessibilityStatement() {
     <main id="main" className="wrap page" tabIndex={-1}>
       <h1>Accessibility statement</h1>
       <p className="sub">Last updated 10 December 2026</p>
-      <p>We want as many people as possible to be able to use ReadyForSurgery. You should be able to:</p>
+      <p>We want as many people as possible to be able to use ReadyForMySurgery. You should be able to:</p>
       <ul>
         <li>make the text larger with the <em>Larger text</em> button, or zoom up to 400% without text spilling off the screen</li>
         <li>use everything with a keyboard only</li>
@@ -49,7 +49,7 @@ export function AccessibilityStatement() {
       </ul>
       <h2>Feedback</h2>
       <p>If you find a problem, email <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com). We aim to reply within 5 working days.</p>
-      <p><a href="#">Back to ReadyForSurgery</a></p>
+      <p><a href="#">Back to ReadyForMySurgery</a></p>
     </main>
   )
 }

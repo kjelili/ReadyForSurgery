@@ -1,10 +1,10 @@
 # Security policy
 
-ReadyForSurgery is a free, open-source, static web app. It has no user accounts, server-side code or database, and it collects no personal data. Even so, we take security reports seriously.
+ReadyForMySurgery is a free, open-source, static web app. It has no user accounts, server-side code or database, and it collects no personal data. Even so, we take security reports seriously.
 
 ## Reporting a vulnerability
 
-Email **kjelili@gmail.com** with the subject line `Security: ReadyForSurgery`. Include:
+Email **kjelili@gmail.com** with the subject line `Security: ReadyForMySurgery`. Include:
 
 - what you found, and where (URL, file or component)
 - steps to reproduce it, or a proof of concept

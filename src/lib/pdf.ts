@@ -141,7 +141,7 @@ export function buildPlan(s: State, today = new Date(), hospital: Hospital | nul
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i)
     doc.setTextColor(...MUTED).setFont('helvetica', 'normal').setFontSize(7.5)
-    doc.text(`ReadyForSurgery · general information, not medical advice · not affiliated with the NHS · content ${CONTENT.version} · printed ${today.toLocaleDateString('en-GB')}`, M, H - 8)
+    doc.text(`ReadyForMySurgery (readyformysurgery.org) · general information, not medical advice · not affiliated with the NHS · content ${CONTENT.version} · printed ${today.toLocaleDateString('en-GB')}`, M, H - 8)
     doc.text(`${i} / ${pages}`, W - M, H - 8, { align: 'right' })
   }
   return doc

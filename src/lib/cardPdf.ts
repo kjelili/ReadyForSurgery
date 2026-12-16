@@ -49,6 +49,6 @@ export function buildCard(s: State, today = new Date(), hospital: Hospital | nul
   const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
   doc.setTextColor(...MUTED).setFontSize(9).setFont('helvetica', 'normal')
   doc.text(doc.splitTextToSize('Written by the patient and not checked by a clinician. Please confirm medicines and allergies against the GP record. I will bring my medicines in their original boxes.', W - 2 * M) as string[], M, y)
-  doc.setFontSize(7.5).text('ReadyForSurgery · general information, not medical advice · not affiliated with the NHS', M, H - 8)
+  doc.setFontSize(7.5).text('ReadyForMySurgery (readyformysurgery.org) · general information, not medical advice · not affiliated with the NHS', M, H - 8)
   return doc
 }

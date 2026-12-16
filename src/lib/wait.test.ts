@@ -22,7 +22,7 @@ describe('waiting list maths', () => {
 describe('waiting list reminders', () => {
   it('adds the 18-week point and 12-weekly checks, only in the future and before surgery', () => {
     const r = waitReminders('2026-11-01', '2026-12-15', '2027-06-01')
-    expect(r[0]).toMatchObject({ date: '2027-03-07', title: 'ReadyForSurgery: 18 weeks since referral' })
+    expect(r[0]).toMatchObject({ date: '2027-03-07', title: 'ReadyForMySurgery: 18 weeks since referral' })
     const keep = r.filter((x) => x.title.includes('keep your place')).map((x) => x.date)
     expect(keep).toEqual(['2027-01-24', '2027-04-18'])
     expect(r.every((x) => x.date > '2026-12-15' && x.date < '2027-06-01')).toBe(true)

@@ -130,7 +130,7 @@ export default function App() {
       <a className="skip" href="#main">Skip to content</a>
       <header className="top">
         <div className="wrap tools">
-          <a className="logo" href="#"><span className="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="m6 12.5 4 4 8-9" stroke="#fff" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></span>ReadyForSurgery</a>
+          <a className="logo" href="#"><img src="/logo.svg" width="34" height="34" alt="" />ReadyForMySurgery</a>
           <button type="button" className="size" aria-pressed={s.largeText} onClick={() => setS((p) => ({ ...p, largeText: !p.largeText }))}>
             <span aria-hidden="true">A<span className="big">A</span></span> {s.largeText ? 'Smaller text' : 'Larger text'}
           </button>
@@ -273,7 +273,7 @@ export default function App() {
                 <div>
                   <h3>Your reminders ({reminders.length})</h3>
                   <ul className="rem">
-                    {reminders.slice(0, 4).map((r) => <li key={r.date + r.title}><span>{new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{r.title.replace('ReadyForSurgery: ', '')}</li>)}
+                    {reminders.slice(0, 4).map((r) => <li key={r.date + r.title}><span>{new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{r.title.replace('ReadyForMySurgery: ', '')}</li>)}
                     {reminders.length > 4 && <li className="more">and {reminders.length - 4} more</li>}
                   </ul>
                 </div>
@@ -298,7 +298,7 @@ export default function App() {
 
       <footer>
         <div className="wrap">
-          <p>ReadyForSurgery is an independent information tool. It is not a medical device, doesn't give personal medical advice, and is not affiliated with or endorsed by the NHS.</p>
+          <p>ReadyForMySurgery is an independent information tool. It is not a medical device, doesn't give personal medical advice, and is not affiliated with or endorsed by the NHS.</p>
           <p>Content version {CONTENT.version}, last reviewed {formatDate(CONTENT.reviewed)}{CONTENT.reviewer ? `, clinically reviewed by ${CONTENT.reviewer}` : ''}. <a href="#privacy">Privacy</a> · <a href="#accessibility">Accessibility statement</a></p>
         </div>
       </footer>

@@ -11,7 +11,7 @@ export function planReminders(today: string, surgeryDate: string, procName: stri
   const what = procName ? procName.toLowerCase() : 'your operation'
   const weekly = (i: number): Reminder => ({
     date: addDays(today, 7 * i),
-    title: 'ReadyForSurgery: weekly check-in',
+    title: 'ReadyForMySurgery: weekly check-in',
     body: `Keep preparing for ${what}: stay active, eat well, and tick off your checklist. If your symptoms get worse while you wait, contact your GP or hospital team, or NHS 111.`,
   })
   const out: Reminder[] = []
@@ -28,8 +28,8 @@ export function planReminders(today: string, surgeryDate: string, procName: stri
     const date = addDays(surgeryDate, offset)
     if (date > today) out.push({ date, title, body })
   }
-  add(-7, 'ReadyForSurgery: one week to go', 'Pack your bag, confirm your lift home and who will stay with you, and check your hospital letter.')
-  add(-2, 'ReadyForSurgery: re-read your hospital instructions', "Check your hospital's instructions on eating, drinking and medicines before your operation. Call the hospital if anything is unclear.")
+  add(-7, 'ReadyForMySurgery: one week to go', 'Pack your bag, confirm your lift home and who will stay with you, and check your hospital letter.')
+  add(-2, 'ReadyForMySurgery: re-read your hospital instructions', "Check your hospital's instructions on eating, drinking and medicines before your operation. Call the hospital if anything is unclear.")
   add(0, 'Operation day', 'Check your hospital letter for the time and where to go. Take your medicines in their boxes.')
   return out
 }
@@ -57,13 +57,13 @@ export function fold(line: string): string {
 
 export function buildIcs(reminders: Reminder[], now: Date, uidSeed: string): string {
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadyForSurgery//Preparation reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Surgery preparation']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadyForMySurgery//Preparation reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Surgery preparation']
   reminders.forEach((r, i) => {
     const d = r.date.replace(/-/g, '')
     const next = addDays(r.date, 1).replace(/-/g, '')
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${uidSeed}-${i}@readyforsurgery`,
+      `UID:${uidSeed}-${i}@readyformysurgery.org`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${d}`,
       `DTEND;VALUE=DATE:${next}`,
@@ -91,10 +91,10 @@ const VTIMEZONE = [
 /** Appointments with a time (in UK local time) or all-day if time is ''. Reminders the day before and on the day. */
 export function buildEventsIcs(events: TimedEvent[], now: Date, uidSeed: string): string {
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadyForSurgery//Hospital appointments//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...VTIMEZONE]
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadyForMySurgery//Hospital appointments//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...VTIMEZONE]
   events.forEach((e, i) => {
     const d = e.date.replace(/-/g, '')
-    lines.push('BEGIN:VEVENT', `UID:${uidSeed}-appt-${i}@readyforsurgery`, `DTSTAMP:${stamp}`)
+    lines.push('BEGIN:VEVENT', `UID:${uidSeed}-appt-${i}@readyformysurgery.org`, `DTSTAMP:${stamp}`)
     if (e.time) {
       const [h, m] = e.time.split(':').map(Number)
       const endMin = h * 60 + m + Math.max(15, e.minutes)

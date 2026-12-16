@@ -1,6 +1,8 @@
-# ReadyForSurgery
+# ReadyForMySurgery
 
 A "waiting well" companion for people on UK planned surgery waiting lists. It covers general preparation advice, advice for specific operations, a personal checklist, questions for the surgeon, calendar reminders and a downloadable PDF plan.
+
+**Live at [readyformysurgery.org](https://readyformysurgery.org/).** Source: [github.com/kjelili/ReadyForSurgery](https://github.com/kjelili/ReadyForSurgery).
 
 ## Safety scope
 - **General information only.** There is no symptom tracking, no scoring, no personalised advice and no deterioration alerts, which keeps the product outside UK medical device regulation. Don't add those features without a DCB0129 clinical safety case and an MHRA classification review.
@@ -66,8 +68,11 @@ npx playwright install chromium; if ($?) { npm run test:e2e }
 ## Disclaimer
 This is an independent information tool. It is not a medical device and is not affiliated with or endorsed by the NHS.
 
+## Domain
+The app is served from `readyformysurgery.org` on Vercel. In Vercel, open the project's Settings → Domains and add `readyformysurgery.org` and `www.readyformysurgery.org` (redirect `www` to the bare domain). Then, at the domain registrar, add the DNS records that Vercel shows: usually an `A` record for `readyformysurgery.org` and a `CNAME` record for `www`. HTTPS certificates are issued automatically.
+
 ## Security and licence
 - Report vulnerabilities privately, as set out in [SECURITY.md](SECURITY.md). The live site also publishes `/.well-known/security.txt` (RFC 9116). Renew its `Expires` date every year.
-- `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
+- `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to `https://readyformysurgery.org` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
 - Released under the [MIT licence](LICENSE), so an NHS organisation can host and adapt its own copy.
 

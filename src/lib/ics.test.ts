@@ -11,8 +11,8 @@ describe('planReminders', () => {
   it('adds week-before, two-days-before and operation-day reminders', () => {
     const r = planReminders('2026-12-10', '2027-02-01', 'Cataract surgery')
     const titles = r.map((x) => `${x.date} ${x.title}`)
-    expect(titles).toContain('2027-01-25 ReadyForSurgery: one week to go')
-    expect(titles).toContain('2027-01-30 ReadyForSurgery: re-read your hospital instructions')
+    expect(titles).toContain('2027-01-25 ReadyForMySurgery: one week to go')
+    expect(titles).toContain('2027-01-30 ReadyForMySurgery: re-read your hospital instructions')
     expect(titles).toContain('2027-02-01 Operation day')
     const weekly = r.filter((x) => x.title.includes('weekly'))
     expect(weekly.every((x) => x.date <= '2027-01-24')).toBe(true)

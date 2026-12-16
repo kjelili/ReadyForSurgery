@@ -158,7 +158,7 @@ test('waiting list: right to move after 18 weeks, and reminders before', async (
   await page.getByLabel(/Date you were referred/).fill(isoDaysAgo(30))
   await expect(page.getByText(/Your 18-week point is/)).toBeVisible()
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Add reminders to my calendar' }).click()])
-  expect(readFileSync((await dl.path())!, 'utf8')).toContain('SUMMARY:ReadyForSurgery: 18 weeks since referral')
+  expect(readFileSync((await dl.path())!, 'utf8')).toContain('SUMMARY:ReadyForMySurgery: 18 weeks since referral')
   await page.getByLabel(/I could come in at short notice/).check()
   await page.reload()
   await expect(page.getByLabel(/I could come in at short notice/)).toBeChecked()
@@ -241,6 +241,8 @@ test.describe('waiting list tools', () => {
     await page.getByRole('button', { name: /Use .* as my operation date/ }).click()
     await page.getByRole('button', { name: /Use .* as my referral date/ }).click()
     await page.getByRole('button', { name: 'Use these in my messages to the hospital' }).click()
+    // the letter itself is never written to storage
+    expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toMatch(/Riverside|midnight|RX123456/)
     await page.getByRole('link', { name: 'Prepare' }).click()
     await expect(page.locator('#sDate')).toHaveValue('2027-02-01')
     await expect(page.locator('#refDate')).toHaveValue('2026-06-02')

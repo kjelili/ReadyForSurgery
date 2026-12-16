@@ -27,7 +27,7 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
 
   function chaseIcs() {
     const at = chaseDate > today ? chaseDate : addDays(today, 1)
-    const file = buildIcs([{ date: at, title: 'ReadyForSurgery: chase your request to move hospital', body: `You asked to move hospital on ${fmtDate(lastAsk?.date ?? today)}. If you have not had an answer, contact the hospital again, or your integrated care board (ICB). ReadyForSurgery has a message ready on its "Move hospital" page.` }], new Date(), Math.random().toString(36).slice(2, 10))
+    const file = buildIcs([{ date: at, title: 'ReadyForMySurgery: chase your request to move hospital', body: `You asked to move hospital on ${fmtDate(lastAsk?.date ?? today)}. If you have not had an answer, contact the hospital again, or your integrated care board (ICB). ReadyForMySurgery has a message ready on its "Move hospital" page.` }], new Date(), Math.random().toString(36).slice(2, 10))
     download('chase-move-request.ics', new Blob([file], { type: 'text/calendar;charset=utf-8' }))
     toast('Reminder downloaded. Open it to add it to your calendar.')
   }

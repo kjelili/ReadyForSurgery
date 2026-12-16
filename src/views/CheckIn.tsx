@@ -49,7 +49,7 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
               {scan.verdict === 'warning' ? 'Warning signs found. Do not tap any link, reply or call a number in this message.' : scan.verdict === 'check' ? 'Check before you reply.' : 'No common warning signs found.'}
             </p>
             {scan.signs.length > 0 && <ul className="signs">{scan.signs.map((g) => <li key={g.title} className={`sg-${g.level}`}><strong>{g.title}.</strong> {g.detail}</li>)}</ul>}
-            <p className="hint">This check can't prove a message is genuine. If you're unsure, call the hospital using the number on its own website or on a letter you already have, not a number in the message. You can report scam texts by forwarding them to 7726 (free).</p>
+            <p className="hint"><strong>Don't just ignore it:</strong> if it might be real, you could lose your place on the list by not replying. This check can't prove a message is genuine. If you're unsure, call the hospital using the number on its own website or on a letter you already have, not a number in the message. You can report scam texts by forwarding them to 7726 (free).</p>
           </div>
         )}
       </section>

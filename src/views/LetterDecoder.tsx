@@ -102,7 +102,7 @@ export function LetterDecoder({ s, today, set, toast }: Props) {
           {res.instructions.length > 0 && (
             <section className="card" aria-labelledby="h-ins">
               <h2 id="h-ins">{easy ? 'Things your letter asks you to do' : 'Instructions in your letter'}</h2>
-              <p className="sub">{easy ? 'These are copied from your letter. Do what your letter says. Ask the hospital if you are not sure.' : 'Copied word for word from your letter, so they\'re easy to find. Follow your letter exactly, and call the hospital if anything is unclear.'}</p>
+              <p className="sub">{easy ? 'These are copied from your letter. Some may be missing, so read all of your letter. Do what it says. Ask the hospital if you are not sure.' : 'Copied word for word from your letter, so they\'re easy to find. This list may not include every instruction: read your whole letter, follow it exactly, and call the hospital if anything is unclear.'}</p>
               <ul className="ins">{res.instructions.map((t) => <li key={t}>{t}</li>)}</ul>
             </section>
           )}

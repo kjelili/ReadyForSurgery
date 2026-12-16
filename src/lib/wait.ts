@@ -22,12 +22,12 @@ export function waitReminders(referral: string, today: string, surgeryDate: stri
   const out: Reminder[] = []
   const end = surgeryDate && surgeryDate > today ? surgeryDate : addDays(today, 52 * 7)
   const e18 = eighteenWeekDate(referral)
-  if (e18 > today && e18 < end) out.push({ date: e18, title: 'ReadyForSurgery: 18 weeks since referral', body: 'In England you now have the right to ask to move to a different hospital if it could treat you sooner. Ask your GP or the hospital, or visit www.pidmas.nhs.uk.' })
+  if (e18 > today && e18 < end) out.push({ date: e18, title: 'ReadyForMySurgery: 18 weeks since referral', body: 'In England you now have the right to ask to move to a different hospital if it could treat you sooner. Ask your GP or the hospital, or visit www.pidmas.nhs.uk.' })
   for (let k = 1; k <= 8; k++) {
     const d = addDays(referral, k * 12 * 7)
     if (d <= today) continue
     if (d >= end) break
-    out.push({ date: d, title: 'ReadyForSurgery: keep your place on the list', body: 'Hospitals regularly check that people still need treatment. Reply to any letter or text from the hospital, and tell them if your address, phone number or health has changed. Real NHS messages never ask for bank details.' })
+    out.push({ date: d, title: 'ReadyForMySurgery: keep your place on the list', body: 'Hospitals regularly check that people still need treatment. Reply to any letter or text from the hospital, and tell them if your address, phone number or health has changed. Real NHS messages never ask for bank details.' })
   }
   return out
 }
