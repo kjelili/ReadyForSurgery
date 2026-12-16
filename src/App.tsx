@@ -5,13 +5,18 @@ import { speak, speechSupported, stopSpeaking } from './lib/speech'
 import { waitReminders } from './lib/wait'
 import { YourWait } from './views/YourWait'
 import { MyCard } from './views/MyCard'
+import { CheckIn } from './views/CheckIn'
+import { LetterDecoder } from './views/LetterDecoder'
+import { MoveHospital } from './views/MoveHospital'
 import { Icon } from './Icon'
 import { buildIcs, planReminders } from './lib/ics'
 import { daysUntil, emptyState, formatDate, loadState, localDate, newId, saveState, type State } from './lib/storage'
 import { AccessibilityStatement, Privacy } from './pages'
 
-type Route = 'home' | 'privacy' | 'accessibility'
-const routeFromHash = (): Route => (location.hash === '#privacy' ? 'privacy' : location.hash === '#accessibility' ? 'accessibility' : 'home')
+type Route = 'home' | 'privacy' | 'accessibility' | 'checkin' | 'letter' | 'move'
+const ROUTES: Route[] = ['privacy', 'accessibility', 'checkin', 'letter', 'move']
+const routeFromHash = (): Route => (ROUTES as string[]).includes(location.hash.slice(1)) ? (location.hash.slice(1) as Route) : 'home'
+const NAV: [Route, string, string][] = [['home', 'Prepare', 'Prepare'], ['checkin', 'Still waiting?', 'Still waiting?'], ['letter', 'Read a letter', 'Read a letter'], ['move', 'Move hospital', 'Move hospital']]
 
 function download(name: string, blob: Blob) {
   const a = document.createElement('a')
@@ -19,7 +24,8 @@ function download(name: string, blob: Blob) {
   a.download = name
   document.body.appendChild(a)
   a.click()
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000)
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 export default function App() {
@@ -52,7 +58,12 @@ export default function App() {
   const listenProps = { canSpeak, speaking, listen, easy: s.easyRead }
   const offered = hospital?.procedures ? PROCEDURES.filter((p) => hospital.procedures!.includes(p.id)) : PROCEDURES
   useEffect(() => {
-    const on = () => setRoute((prev) => { const n = routeFromHash(); if (n !== prev) window.scrollTo(0, 0); return n })
+    const on = () => {
+      const n = routeFromHash()
+      setRoute((prev) => { if (n !== prev) window.scrollTo(0, 0); return n })
+      // In-page links such as #refDate: show and focus that field once the page has rendered.
+      if (n === 'home' && location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } })
+    }
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
@@ -135,7 +146,16 @@ export default function App() {
         </div></div>
       )}
 
-      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : (
+      <nav className="nav" aria-label="Main">
+        <div className="wrap">
+          {NAV.map(([r, label]) => <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={route === r ? 'page' : undefined}>{label}</a>)}
+        </div>
+      </nav>
+
+      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement />
+        : route === 'checkin' ? <CheckIn s={s} today={today} hospital={hospital} set={setS} toast={setToast} />
+        : route === 'letter' ? <LetterDecoder s={s} today={today} set={setS} toast={setToast} />
+        : route === 'move' ? <MoveHospital s={s} today={today} hospital={hospital} set={setS} toast={setToast} /> : (
         <>
           <section className="hero">
             <div className="wrap">
@@ -285,7 +305,7 @@ export default function App() {
 
       <dialog ref={dlg} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Clear everything?</h2>
-        <p>This removes your ticks, your own items, your operation, your dates and your hospital card details from this device.</p>
+        <p>This removes your ticks, your own items, your operation, your dates, your hospital card, your details for messages and your record of replies from this device.</p>
         <div className="actions">
           <button type="button" className="btn danger" onClick={() => { setS(emptyState()); setTab('gen'); dlg.current?.close(); setToast('Everything has been cleared.') }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => dlg.current?.close()}>Cancel</button>

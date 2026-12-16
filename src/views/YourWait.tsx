@@ -25,6 +25,7 @@ export function YourWait({ referral, today, shortNotice, easy, onReferral, onSho
           <p className="wait-big"><strong>{weeks} weeks</strong> since referral</p>
           <h3>{easy ? 'You can ask to go to a different hospital' : 'You can ask to move to a different hospital'}</h3>
           <p>{easy ? 'You have waited more than 18 weeks. In England you can ask to be treated at another hospital if it can see you sooner.' : 'You have waited more than 18 weeks, so in England you have the right to ask to be treated at another hospital (NHS or independent, at no cost to you) if it could see you sooner.'}</p>
+          <p><a className="btn" href="#move">{easy ? 'Get my message ready' : 'Prepare my request to move'}</a></p>
           <ul>
             <li>{easy ? 'Ask your GP or your hospital, or go to the PIDMAS website.' : 'Ask your GP or your hospital, or use the national PIDMAS website if your hospital has invited you to.'} <a href="https://www.pidmas.nhs.uk/" rel="noopener noreferrer" target="_blank">www.pidmas.nhs.uk</a></li>
             <li>{easy ? 'A doctor checks if moving is safe for you.' : 'A clinician checks whether moving is right for you. You choose how far you would travel.'}</li>
@@ -36,7 +37,7 @@ export function YourWait({ referral, today, shortNotice, easy, onReferral, onSho
 
       <h3>{easy ? 'Do not lose your place' : 'Keep your place on the list'}</h3>
       <ul className="keep">
-        <li>{easy ? 'The hospital may text or write to ask if you still need treatment. Always reply.' : 'Hospitals regularly check that people still need treatment, by letter or text. Reply every time, or you could be taken off the list.'}</li>
+        <li>{easy ? 'The hospital may text or write to ask if you still need treatment. Always reply.' : 'Hospitals regularly check that people still need treatment, by letter or text. Reply every time, or you could be taken off the list.'} <a href="#checkin">{easy ? 'Help me reply' : 'Check a message and reply'}</a></li>
         <li>{easy ? 'Tell the hospital and your GP if your address or phone number changes.' : 'Tell the hospital and your GP straight away if your address, phone number or health changes.'}</li>
         <li><strong>{easy ? 'Watch out for scams.' : 'Watch out for scams.'}</strong> {easy ? 'The NHS will never ask for bank details. If unsure, phone the hospital using the number on its website.' : 'Real NHS messages never ask for bank details or payment. If a message looks odd, call the hospital using the number on its official website, not the one in the message.'}</li>
       </ul>

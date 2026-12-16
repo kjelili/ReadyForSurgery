@@ -1,4 +1,6 @@
 import { GENERAL_CHECK, GENERAL_QS, PROCEDURES } from '../data/content'
+import { emptyDetails, sanitiseDetails, sanitiseLog, type Details, type LogEntry } from './details'
+import type { Travel } from './messages'
 
 export interface Custom { id: string; t: string }
 export interface Medicine { name: string; dose: string; when: string }
@@ -27,13 +29,17 @@ export interface State {
   referralDate: string // yyyy-mm-dd or ''
   shortNotice: boolean
   card: Card
+  details: Details
+  rememberDetails: boolean // details are only saved on this device when true
+  log: LogEntry[]
+  move: { travel: Travel; independent: boolean; transport: string }
 }
 
 export const STORAGE_KEY = 'readyforsurgery-v2'
 const LEGACY_KEY = 'readyforsurgery-v1' // static v0 site; migrated on first load
 const MAX_CUSTOM = 50
 
-export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false, referralDate: '', shortNotice: false, card: emptyCard() })
+export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false, referralDate: '', shortNotice: false, card: emptyCard(), details: emptyDetails(), rememberDetails: false, log: [], move: { travel: '50', independent: true, transport: '' } })
 
 const KNOWN_IDS = new Set<string>([
   ...GENERAL_CHECK.map((c) => c.id), ...GENERAL_QS.map((q) => q.id),
@@ -87,6 +93,11 @@ export function sanitise(raw: unknown): State {
     allergies: txt(c.allergies, 300), noAllergies: c.noAllergies === true, conditions: txt(c.conditions, 400),
     access: txt(c.access, 300), language: txt(c.language, 60), contact: txt(c.contact, 160), unavailable: txt(c.unavailable, 200),
   }
+  s.rememberDetails = r.rememberDetails === true
+  s.details = s.rememberDetails ? sanitiseDetails(r.details) : emptyDetails()
+  s.log = sanitiseLog(r.log)
+  const mv = (r.move && typeof r.move === 'object' ? r.move : {}) as Record<string, unknown>
+  s.move = { travel: mv.travel === '100' || mv.travel === 'any' ? mv.travel : '50', independent: mv.independent !== false, transport: txt(mv.transport, 200) }
   return s
 }
 
@@ -100,7 +111,8 @@ export function loadState(st: Store | undefined = safe()): State {
   } catch { return emptyState() }
 }
 export function saveState(s: State, st: Store | undefined = safe()): void {
-  try { st?.setItem(STORAGE_KEY, JSON.stringify(s)) } catch { /* keep working in memory */ }
+  const out = s.rememberDetails ? s : { ...s, details: emptyDetails() }
+  try { st?.setItem(STORAGE_KEY, JSON.stringify(out)) } catch { /* keep working in memory */ }
 }
 
 export const newId = (p: 'm' | 'u') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)

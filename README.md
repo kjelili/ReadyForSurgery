@@ -22,6 +22,13 @@ A "waiting well" companion for people on UK planned surgery waiting lists. It co
 - **Your place on the waiting list:** the user enters their referral date. The app shows weeks waited and the 18-week point. After 18 weeks it explains the NHS England right to ask to move to another hospital, with a link to www.pidmas.nhs.uk. It explains waiting-list validation (always reply to hospital letters and texts), gives scam-message safety advice, and has a "short-notice slots" option. Calendar reminders are added for the 18-week point and every 12 weeks ("keep your place").
 - **My details for the hospital:** a printable pre-assessment card with medicines (up to 20), allergies or "no known allergies", conditions, support needs, interpreter language, next of kin or carer, availability and short-notice preference. Name, date of birth and NHS number are left blank to write by hand, so the app never stores identifiers. The card is clearly marked as written by the patient, for clinicians to verify.
 
+## Waiting list tools (v1.3)
+- **Still waiting?** (`#checkin`): when a hospital asks whether a patient still needs treatment (waiting list validation), the patient can paste the text or email into a **scam warning-sign check** (payment or bank requests, codes, look-alike `nhs` web addresses, shortened links, premium numbers, pressure to act), choose their answer (still need it; condition changed; not sure; no longer need it, with a confirmation step; think I was removed; contact details changed), and get a clear message to send. **"I've sent it"** adds the reply to a dated **record of replies** that can be downloaded, as proof they replied if removed by mistake.
+- **Read a letter** (`#letter`): paste a hospital letter. It finds dates (UK day-first, numeric, written, missing years), times, the kind of appointment (operation or admission, pre-op assessment, scan or test, clinic, telephone), the place, phone numbers, reference details (hospital number, NHS number with check digit, specialty, consultant) and instructions, copied word for word. The patient checks and edits each item, then downloads a calendar file in UK time with reminders the day before and 2 hours before. It can also set the operation and referral dates and fill message details. The letter is never saved or uploaded.
+- **Move hospital** (`#move`): for patients waiting over 18 weeks. It shows when they become eligible, explains what moving means, points to PIDMAS (www.pidmas.nhs.uk, 0345 450 6166) and My Planned Care, and writes a request to the hospital (travel distance as in PIDMAS: 50 miles, 100 miles or anywhere; independent sector; transport needs) and, if there's no answer after 2 weeks, an escalation to the ICB, with a chase reminder.
+- **Personal details** (name, date of birth, NHS number and so on) are used only to fill messages, and are kept in memory unless the patient ticks "Remember these details on this device". Messages are always sent by the patient (copy, their own email app or download); the app sends nothing.
+- These are administrative tools: they don't assess symptoms. A patient who says their condition has changed is told to contact their GP or NHS 111, or 999 in an emergency, and their own words go only into their message.
+
 ## Hospital-specific setup (for trusts)
 A trust can deploy its own copy with its own details and no code changes. Add `public/hospital.json` (see `public/hospital.example.json`) and, optionally, a logo file in `public/`:
 
@@ -35,6 +42,8 @@ A trust can deploy its own copy with its own details and no code changes. Add `p
 | `contacts` | Up to 8 contacts: `label`, plus `phone` and/or an https `url`, with optional `hours`. |
 | `prehab` | Up to 10 classes or services: `name`, plus optional `description`, `phone` and `url`. |
 | `leaflets` | Up to 30 leaflets: `title`, an https `url`, and optional `procedures` (leave it out to show the leaflet to everyone). |
+| `waitingListEmail` | The waiting list office's email. Adds an "Email the waiting list office" button to check-in replies and move requests. |
+| `icb` | The local ICB for escalations: `name`, plus optional `email` and an https `url`. |
 
 Everything is validated: invalid entries are dropped, and a missing or broken file just shows the standard version. The file is cached for offline use and refreshed from the network when online.
 

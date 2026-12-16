@@ -10,13 +10,16 @@ export function Privacy() {
         <li><strong>Your operation type, checklist ticks, your own items, chosen questions, operation date and text-size setting</strong> are saved in your web browser on your own device, so they are still there when you come back.</li>
         <li><strong>Calendar reminders and your PDF plan</strong> are created on your device and downloaded straight to it. We never see them.</li>
         <li><strong>Your referral date and the hospital card details</strong> (medicines, allergies, health conditions, support needs, a contact person and dates you are away) are health information. They are kept only in this browser on this device, never sent to us, and you can delete them at any time with <em>Clear everything</em>. If you share this device, clear them after printing your card.</li>
-        <li>We never ask for your name, date of birth or NHS number: the printed hospital card leaves spaces to write them by hand. We don't ask about symptoms.</li>
+        <li><strong>Your details for messages</strong> (name, date of birth, NHS number, hospital number and contact details) are only used to fill in messages you choose to send to your hospital or ICB. They are kept in memory and cleared when you close the page, unless you tick <em>Remember these details on this device</em>. Anything you type about how your condition has changed goes only into your message and is not saved.</li>
+        <li><strong>Your record of replies</strong> (dates you contacted the hospital, and how) is saved on this device so you can show it later.</li>
+        <li><strong>Hospital letters you paste into the letter reader, and messages you paste into the scam check,</strong> are read on this device only. They are never saved or sent anywhere.</li>
+        <li><strong>Messages are sent by you</strong>, through your own email app, the hospital's form, or by copying and pasting. We never send anything for you and never see what you send.</li>
         <li><strong>No cookies, analytics or advertising trackers</strong> are used.</li>
       </ul>
       <h2>Hosting</h2>
       <p>The website files are served by our hosting provider (Vercel). Like any web host, it may keep short-lived technical logs, such as IP address and time of request, to run and secure the service. We don't use these logs to identify you.</p>
       <h2>Removing your data</h2>
-      <p>Choose <em>Clear everything</em> in step 5, or clear this site's data in your browser settings.</p>
+      <p>Choose <em>Clear everything</em> in step 7 on the Prepare page, or clear this site's data in your browser settings.</p>
       <h2>Contact</h2>
       <p>Questions about privacy: <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com).</p>
       <p><a href="#">Back to ReadyForSurgery</a></p>
@@ -42,7 +45,7 @@ export function AccessibilityStatement() {
       <h2>Known limitations</h2>
       <ul>
         <li>The downloadable PDF plan is not yet a fully tagged, accessible PDF. All of its content is also available on the web page.</li>
-        <li>An easy-read version and other languages are not available yet.</li>
+        <li>Easy read wording covers the main guidance and the waiting list tools; some help text is in standard wording only. Other languages are not available yet.</li>
       </ul>
       <h2>Feedback</h2>
       <p>If you find a problem, email <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com). We aim to reply within 5 working days.</p>

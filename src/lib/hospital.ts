@@ -17,6 +17,8 @@ export interface Hospital {
   prehab: Service[]
   leaflets: Leaflet[]
   note?: string
+  waitingListEmail?: string // where "still waiting" and move requests go
+  icb?: { name: string; email?: string; url?: string } // for escalation
 }
 
 const PROC_IDS = new Set(PROCEDURES.map((p) => p.id))
@@ -32,6 +34,10 @@ export function httpsUrl(v: unknown): string | undefined {
 export function phone(v: unknown): string | undefined {
   const s = text(v, 30)
   return s && /^\+?[0-9 ()-]{3,25}$/.test(s) ? s : undefined
+}
+export function email(v: unknown): string | undefined {
+  const s = text(v, 120)
+  return s && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(s) ? s.toLowerCase() : undefined
 }
 export const telHref = (p: string) => `tel:${p.replace(/[^0-9+]/g, '')}`
 
@@ -79,6 +85,8 @@ export function sanitiseHospital(raw: unknown): Hospital | null {
     name, logo: logo(r.logo), colour: colour(r.colour),
     procedures: procs.length ? [...new Set([...procs, 'other'])] : undefined,
     contacts, prehab, leaflets, note: text(r.note, 400),
+    waitingListEmail: email(r.waitingListEmail),
+    icb: (() => { const o = obj(r.icb); const n = o && text(o.name, 120); return o && n ? { name: n, email: email(o.email), url: httpsUrl(o.url) } : undefined })(),
   }
 }
 

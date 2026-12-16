@@ -77,3 +77,40 @@ export function buildIcs(reminders: Reminder[], now: Date, uidSeed: string): str
   lines.push('END:VCALENDAR')
   return lines.map(fold).join('\r\n') + '\r\n'
 }
+
+export interface TimedEvent { date: string; time: string; title: string; location: string; body: string; minutes: number }
+
+/** Europe/London rules (GMT, and BST from the last Sunday in March to the last Sunday in October). */
+const VTIMEZONE = [
+  'BEGIN:VTIMEZONE', 'TZID:Europe/London',
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0100', 'TZNAME:BST', 'DTSTART:19700329T010000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0000', 'TZNAME:GMT', 'DTSTART:19701025T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+  'END:VTIMEZONE',
+]
+
+/** Appointments with a time (in UK local time) or all-day if time is ''. Reminders the day before and on the day. */
+export function buildEventsIcs(events: TimedEvent[], now: Date, uidSeed: string): string {
+  const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadyForSurgery//Hospital appointments//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...VTIMEZONE]
+  events.forEach((e, i) => {
+    const d = e.date.replace(/-/g, '')
+    lines.push('BEGIN:VEVENT', `UID:${uidSeed}-appt-${i}@readyforsurgery`, `DTSTAMP:${stamp}`)
+    if (e.time) {
+      const [h, m] = e.time.split(':').map(Number)
+      const endMin = h * 60 + m + Math.max(15, e.minutes)
+      const sameDay = endMin < 24 * 60
+      const end = sameDay ? `${d}T${pad(Math.floor(endMin / 60))}${pad(endMin % 60)}00` : `${d}T235900`
+      lines.push(`DTSTART;TZID=Europe/London:${d}T${pad(h)}${pad(m)}00`, `DTEND;TZID=Europe/London:${end}`)
+    } else {
+      lines.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addDays(e.date, 1).replace(/-/g, '')}`)
+    }
+    lines.push(`SUMMARY:${escapeText(e.title)}`)
+    if (e.location.trim()) lines.push(`LOCATION:${escapeText(e.location.trim())}`)
+    lines.push(`DESCRIPTION:${escapeText(e.body)}`)
+    const alarms = e.time ? ['-P1D', '-PT2H'] : ['-PT15H']
+    for (const t of alarms) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.title)}`, `TRIGGER:${t}`, 'END:VALARM')
+    lines.push('END:VEVENT')
+  })
+  lines.push('END:VCALENDAR')
+  return lines.map(fold).join('\r\n') + '\r\n'
+}

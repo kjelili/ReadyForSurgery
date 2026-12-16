@@ -2,19 +2,62 @@
   "name": "Example Hospitals NHS Foundation Trust",
   "logo": "/hospital-logo.svg",
   "colour": "#005eb8",
-  "procedures": ["joint", "cataract", "hernia", "gall", "hyst"],
+  "procedures": [
+    "joint",
+    "cataract",
+    "hernia",
+    "gall",
+    "hyst"
+  ],
   "note": "Your pre-assessment nurse will call you before your operation. Have your medicines list ready.",
   "contacts": [
-    { "label": "Pre-assessment clinic", "phone": "0191 000 0000", "hours": "Monday to Friday, 9am to 4pm" },
-    { "label": "Waiting list office", "phone": "0191 000 0001", "url": "https://www.example.nhs.uk/waiting-list" }
+    {
+      "label": "Pre-assessment clinic",
+      "phone": "0191 000 0000",
+      "hours": "Monday to Friday, 9am to 4pm"
+    },
+    {
+      "label": "Waiting list office",
+      "phone": "0191 000 0001",
+      "url": "https://www.example.nhs.uk/waiting-list"
+    }
   ],
   "prehab": [
-    { "name": "Surgery School", "description": "A free 2-hour session on getting fit for surgery and what to expect on the day.", "url": "https://www.example.nhs.uk/surgery-school" },
-    { "name": "Joint replacement exercise class", "description": "Weekly physiotherapist-led class for people waiting for a hip or knee replacement.", "phone": "0191 000 0002" }
+    {
+      "name": "Surgery School",
+      "description": "A free 2-hour session on getting fit for surgery and what to expect on the day.",
+      "url": "https://www.example.nhs.uk/surgery-school"
+    },
+    {
+      "name": "Joint replacement exercise class",
+      "description": "Weekly physiotherapist-led class for people waiting for a hip or knee replacement.",
+      "phone": "0191 000 0002"
+    }
   ],
   "leaflets": [
-    { "title": "Your hip or knee replacement", "url": "https://www.example.nhs.uk/leaflets/joint.pdf", "procedures": ["joint"] },
-    { "title": "Cataract surgery: what to expect", "url": "https://www.example.nhs.uk/leaflets/cataract.pdf", "procedures": ["cataract"] },
-    { "title": "Coming into hospital", "url": "https://www.example.nhs.uk/leaflets/admission.pdf" }
-  ]
+    {
+      "title": "Your hip or knee replacement",
+      "url": "https://www.example.nhs.uk/leaflets/joint.pdf",
+      "procedures": [
+        "joint"
+      ]
+    },
+    {
+      "title": "Cataract surgery: what to expect",
+      "url": "https://www.example.nhs.uk/leaflets/cataract.pdf",
+      "procedures": [
+        "cataract"
+      ]
+    },
+    {
+      "title": "Coming into hospital",
+      "url": "https://www.example.nhs.uk/leaflets/admission.pdf"
+    }
+  ],
+  "waitingListEmail": "waiting.list@example.nhs.uk",
+  "icb": {
+    "name": "NHS Example Integrated Care Board",
+    "email": "patient.experience@example.nhs.uk",
+    "url": "https://www.example.icb.nhs.uk/contact-us"
+  }
 }

@@ -141,3 +141,52 @@ ul.easy li + li { margin-top: .5rem }
 .card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; margin-top: 1rem }
 @media (max-width: 40rem) { .card-grid { grid-template-columns: 1fr } }
 .card-grid label.f { margin-bottom: .3rem }
+
+/* v1.3 waiting list tools */
+nav.nav { background: #fff; border-bottom: 1px solid var(--line) }
+nav.nav .wrap { display: flex; flex-wrap: wrap; gap: 0 .1rem }
+nav.nav a { flex: none; padding: .6rem .6rem; font-weight: 600; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; min-height: 44px; display: flex; align-items: center }
+nav.nav a[aria-current=page] { color: var(--brand-2); border-color: var(--brand) }
+nav.nav a:hover { color: var(--brand-2) }
+.h1 { font-size: clamp(1.4rem, 3.6vw, 1.9rem); line-height: 1.25; margin: 0 0 .6rem; text-wrap: balance }
+.h3 { font-size: 1.1rem; margin: 1.1rem 0 .4rem }
+.tabs button[aria-pressed=true] { color: var(--brand-2); border-color: var(--brand) }
+main textarea, main select, main input[type=date], main input[type=time], main input:not([type]), main input[type=tel], main input[type=email] { width: 100%; padding: .55rem .65rem; border: 1px solid #8fa1a8; border-radius: 10px; font: inherit; font-size: max(16px, 1rem); background: #fff; color: var(--ink) }
+main textarea { resize: vertical; line-height: 1.45 }
+.btn.ghost { background: none; color: var(--brand-2); text-decoration: underline; padding-left: .4rem; padding-right: .4rem }
+a.btn { text-decoration: none }
+.det { border: 1px solid var(--line); border-radius: 12px; padding: .6rem .9rem; margin: 1rem 0 }
+.det summary { cursor: pointer; font-weight: 700; color: var(--brand-2); min-height: 44px; display: flex; align-items: center }
+.err { color: var(--red); font-size: .92rem; margin: .3rem 0 0 }
+.msg { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem }
+.msg p.f { font-weight: 600; margin: 0 0 .2rem }
+.msg-subj { margin: 0 0 .8rem; padding: .5rem .65rem; background: var(--soft); border-radius: 10px; font-weight: 600 }
+.msg textarea { background: #fbfdfd; font-size: max(16px, .98rem) }
+.opts { border: 0; padding: 0; margin: .6rem 0 0; display: grid; gap: .45rem }
+.opts legend.f { font-weight: 600; margin-bottom: .3rem; padding: 0 }
+.opt { display: flex; gap: .65rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: .65rem .8rem; cursor: pointer; background: #fff }
+.opt:has(input:checked) { border-color: var(--brand); background: var(--soft) }
+.opt input { width: 1.3rem; height: 1.3rem; accent-color: var(--brand); flex: none; margin-top: .15rem }
+.notice-warn { background: #fff7e0; border-left: 4px solid #b26b00; border-radius: 8px; padding: .65rem .85rem; margin: .9rem 0 }
+.scan { margin-top: .9rem }
+.verdict { font-weight: 700; padding: .65rem .85rem; border-radius: 10px; margin: 0 0 .6rem }
+.v-warning { background: var(--red-bg); color: var(--red) }
+.v-check { background: #fff7e0; color: #7a4a00 }
+.v-none { background: var(--soft); color: var(--brand-2) }
+.signs { margin: 0 0 .6rem; padding-left: 1.2rem }
+.signs li { margin-bottom: .35rem }
+.sg-red strong { color: var(--red) }
+.sg-amber strong { color: #7a4a00 }
+.log { list-style: none; padding: 0; margin: .4rem 0 0 }
+.log li { display: flex; justify-content: space-between; gap: .8rem; align-items: flex-start; border-top: 1px solid var(--line); padding: .55rem 0 }
+.log li:first-child { border-top: 0 }
+.evs { list-style: none; padding: 0; margin: .6rem 0 0 }
+.ev { border: 1px solid var(--line); border-left: 5px solid #b9c6ca; border-radius: 12px; padding: .7rem .9rem; margin-bottom: .7rem }
+.ev.on { border-left-color: var(--brand) }
+.ev-inc { margin-top: 0 }
+.ev-grid { margin-top: .5rem }
+.src-line { margin: .6rem 0 0; font-size: .92rem; overflow-wrap: anywhere }
+.past { color: var(--red); margin-left: .3rem }
+.ins { padding-left: 1.2rem } .ins li { margin-bottom: .4rem }
+.refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem 1rem; margin: .8rem 0 }
+.refs dt { font-size: .85rem; color: var(--muted) } .refs dd { margin: 0; font-weight: 600; overflow-wrap: anywhere }
