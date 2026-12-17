@@ -298,3 +298,6 @@ dialog.welcome h2 { font-size: 1.65rem; margin: 0 0 .7rem; outline: none; line-h
 .w-q:first-child { margin-top: 0 }
 .w-nav { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.3rem }
 .term-def strong { font-weight: 700 }
+
+.contact-line { color: var(--ink); font-size: .92rem; border-top: 1px solid var(--line); padding-top: 14px }
+.contact-line a { font-weight: 700; white-space: nowrap }

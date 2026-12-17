@@ -318,7 +318,7 @@ test.describe('waiting list tools', () => {
     await page.getByLabel(/I'm sure I no longer need/).check()
     await expect(page.getByLabel('Message', { exact: true })).toHaveValue(/no longer need to be on the waiting list/)
     await page.getByLabel(/my condition has changed/).check()
-    await expect(page.getByText(/call 999 in an emergency/)).toBeVisible()
+    await expect(page.getByRole('main').getByText(/call 999 in an emergency/)).toBeVisible()
     expect(await axe(page)).toEqual([])
   })
 
@@ -366,4 +366,11 @@ test.describe('waiting list tools', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     expect(await axe(page)).toEqual([])
   })
+})
+
+test('footer shows how to get in touch', async ({ page }) => {
+  const f = page.locator('footer')
+  await expect(f.getByText(/For more support with this app/)).toBeVisible()
+  await expect(f.getByRole('link', { name: '+44 7936 954484' })).toHaveAttribute('href', 'tel:+447936954484')
+  await expect(f.getByRole('link', { name: 'contact@kjelili.com' })).toHaveAttribute('href', 'mailto:contact@kjelili.com')
 })

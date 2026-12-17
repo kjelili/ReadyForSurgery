@@ -361,6 +361,7 @@ export default function App() {
           )}
 
         <footer className="foot">
+          <p className="contact-line">For more support with this app, contact us. Phone: <a href="tel:+447936954484">+44 7936 954484</a>. Email: <a href="mailto:contact@kjelili.com">contact@kjelili.com</a>. This contact can't give medical advice: for health concerns, contact your GP or <a href="https://111.nhs.uk/" rel="noopener noreferrer" target="_blank">NHS 111</a>, or call 999 in an emergency.</p>
           <p>General information, not medical advice. Not affiliated with the NHS. <a href="#privacy">Privacy</a>. <a href="#accessibility">Accessibility</a>.</p>
         </footer>
       </div>
