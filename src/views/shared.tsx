@@ -3,8 +3,8 @@ import { CHANNEL_LABEL, KIND_LABEL, MAX_LOG, newLogId, validNhsNumber, type Chan
 import { asText, mailto, type Message } from '../lib/messages'
 import { download, fmtDate } from '../lib/util'
 
-interface DetailsProps { d: Details; remember: boolean; easy: boolean; today: string; onChange: (d: Details) => void; onRemember: (v: boolean) => void }
-export function DetailsForm({ d, remember, easy, today, onChange, onRemember }: DetailsProps) {
+interface DetailsProps { d: Details; remember: boolean; easy: boolean; today: string; onChange: (d: Details) => void; onRemember: (v: boolean) => void; forOther?: boolean; helper?: string; onHelper?: (v: string) => void }
+export function DetailsForm({ d, remember, easy, today, onChange, onRemember, forOther, helper = '', onHelper }: DetailsProps) {
   const id = useId()
   const [open, setOpen] = useState(() => !d.name) // open at first if empty; never closes by itself while typing
   const set = (k: keyof Details, v: string) => onChange({ ...d, [k]: v })
@@ -19,8 +19,15 @@ export function DetailsForm({ d, remember, easy, today, onChange, onRemember }: 
     <details className="det" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{easy ? 'Your details (so the hospital knows it is you)' : 'Your details for the message'}{d.name ? `: ${d.name}` : ''}</summary>
       <p className="hint">{easy ? 'These go into your message. Your hospital letter has most of them.' : 'These fill in your message so the hospital can find your record. Most are on your hospital letter. Fill in what you have.'}</p>
+      {forOther && (
+        <div className="helper-box">
+          <label className="f" htmlFor={`${id}-helper`}>Your name (you're helping)</label>
+          <input id={`${id}-helper`} value={helper} maxLength={80} autoComplete="name" onChange={(e) => onHelper?.(e.target.value)} />
+          <p className="hint">The message is written in their words, with a line saying you sent it for them. Their details go below.</p>
+        </div>
+      )}
       <div className="card-grid">
-        {f('name', 'Full name', { maxLength: 80, autoComplete: 'name' })}
+        {f('name', forOther ? 'Their full name' : 'Full name', { maxLength: 80, autoComplete: forOther ? 'off' : 'name' })}
         {f('dob', 'Date of birth', { type: 'date', max: today, autoComplete: 'bday' })}
         <div>
           <label className="f" htmlFor={`${id}-nhs`}>NHS number</label>

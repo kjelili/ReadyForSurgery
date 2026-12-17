@@ -9,6 +9,12 @@ A "waiting well" companion for people on UK planned surgery waiting lists. It co
 - Every screen and the PDF carry safety-netting: follow your hospital's instructions, don't change medicines, NHS 111 and 999.
 - All content lives in `src/data/content.ts`, with a version, a review date, a next review date, a field for the named clinical reviewer, and a source for every tip. Unit tests enforce that every tip has a source and that no personalised-advice language appears.
 
+## Welcoming features (v1.5)
+- **First-visit welcome**: three skippable screens explain the app and privacy, and set who the operation is for, larger text and easy read.
+- **Helping someone else**: carers and family see "their" wording, a short note on what "you" means in the advice, and messages that stay in the patient's voice with a covering line saying who sent them. The helper's name is only stored if they choose to remember details.
+- **This week**: a card on Today with one general next step based on time to surgery (or a weekly tip when there is no date). It never gives eating, drinking or medicine instructions and always points back to the hospital's own.
+- **Tap to explain**: terms such as prehab, units, PALS, ICB and PIDMAS show a plain-English meaning when tapped (`src/data/glossary.ts`).
+
 ## Features
 - Six operation types: hip or knee replacement, cataract, hernia, gallbladder, hysterectomy and other surgery.
 - A checklist with the user's own items, and questions for the surgeon using BRAN (Benefits, Risks, Alternatives, Nothing).

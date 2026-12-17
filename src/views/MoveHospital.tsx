@@ -3,9 +3,11 @@ import { newLogId, type LogEntry } from '../lib/details'
 import type { Hospital } from '../lib/hospital'
 import { buildIcs } from '../lib/ics'
 import { icbEscalation, moveRequest, type Travel } from '../lib/messages'
+import { withHelper } from '../lib/messages'
 import type { State } from '../lib/storage'
 import { addDays, eighteenWeekDate, waitStage, weeksWaited } from '../lib/wait'
 import { DetailsForm, MessageBox, ReplyLog } from './shared'
+import { Explain } from '../Explain'
 import { download, fmtDate } from '../lib/util'
 
 interface Props { s: State; today: string; hospital: Hospital | null; set: (fn: (s: State) => State) => void; toast: (m: string) => void }
@@ -21,7 +23,8 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
   const setMove = (patch: Partial<State['move']>) => set((p) => ({ ...p, move: { ...p.move, ...patch } }))
   const extras = { shortNotice: s.shortNotice, unavailable: s.card.unavailable, access: [s.card.access, s.card.language ? `${s.card.language} interpreter` : ''].filter(Boolean).join('; '), referral: s.referralDate }
   const opts = { weeks, travel: mv.travel, independent: mv.independent, transport: mv.transport }
-  const msg = who === 'hospital' ? moveRequest(s.details, extras, opts) : icbEscalation(s.details, extras, { ...opts, askedOn: lastAsk?.date ?? '', hospitalName: hospital?.name ?? '' })
+  const base = who === 'hospital' ? moveRequest(s.details, extras, opts) : icbEscalation(s.details, extras, { ...opts, askedOn: lastAsk?.date ?? '', hospitalName: hospital?.name ?? '' })
+  const msg = s.forOther ? withHelper(base, s.details, s.helperName) : base
   const addLog = (e: Omit<LogEntry, 'id'>) => set((p) => ({ ...p, log: [...p.log, { ...e, id: newLogId() }] }))
   const canAsk = stage === 'over18'
 
@@ -77,10 +80,10 @@ export function MoveHospital({ s, today, hospital, set, toast }: Props) {
           <button type="button" aria-pressed={who === 'icb'} onClick={() => setWho('icb')}>{easy ? 'No answer? To the ICB' : 'No answer? Ask your ICB'}</button>
         </div>
         {who === 'hospital'
-          ? <p className="sub">{easy ? 'Send this to the waiting list office or PALS at your hospital.' : 'Send this to your hospital\'s waiting list office, or its Patient Advice and Liaison Service (PALS). You can also ask your GP to help.'}</p>
-          : <p className="sub">{easy ? 'The ICB plans NHS care in your area. It should help find another hospital.' : 'Your integrated care board (ICB) plans NHS services in your area and should help find another provider if the hospital can\'t.'} {hospital?.icb ? <>Yours is <strong>{hospital.icb.name}</strong>{hospital.icb.url && <> (<a href={hospital.icb.url} rel="noopener noreferrer" target="_blank">contact details</a>)</>}.</> : <a href="https://www.nhs.uk/nhs-services/find-your-local-integrated-care-board/" rel="noopener noreferrer" target="_blank">Find your ICB</a>}</p>}
+          ? <p className="sub"><Explain text={easy ? 'Send this to the waiting list office or PALS at your hospital.' : 'Send this to your hospital\'s waiting list office, or its Patient Advice and Liaison Service (PALS). You can also ask your GP to help.'} /></p>
+          : <p className="sub"><Explain text={easy ? 'The ICB plans NHS care in your area. It should help find another hospital.' : 'Your integrated care board (ICB) plans NHS services in your area and should help find another provider if the hospital can\'t.'} /> {hospital?.icb ? <>Yours is <strong>{hospital.icb.name}</strong>{hospital.icb.url && <> (<a href={hospital.icb.url} rel="noopener noreferrer" target="_blank">contact details</a>)</>}.</> : <a href="https://www.nhs.uk/nhs-services/find-your-local-integrated-care-board/" rel="noopener noreferrer" target="_blank">Find your ICB</a>}</p>}
         {!canAsk && <p className="notice-warn">{stage === 'under18' ? (easy ? 'You have not waited 18 weeks yet. You can send this after that date.' : 'You haven\'t reached 18 weeks yet. Keep this ready to send after that date.') : (easy ? 'Add your referral date first so the message is right.' : 'Add your referral date first so the message says how long you\'ve waited.')}</p>}
-        <DetailsForm d={s.details} remember={s.rememberDetails} easy={easy} today={today} onChange={(details) => set((p) => ({ ...p, details }))} onRemember={(v) => set((p) => ({ ...p, rememberDetails: v }))} />
+        <DetailsForm d={s.details} remember={s.rememberDetails} easy={easy} today={today} onChange={(details) => set((p) => ({ ...p, details }))} onRemember={(v) => set((p) => ({ ...p, rememberDetails: v }))} forOther={s.forOther} helper={s.helperName} onHelper={(v) => set((p) => ({ ...p, helperName: v }))} />
         <MessageBox m={msg} to={who === 'hospital' ? hospital?.waitingListEmail : hospital?.icb?.email} toLabel={who === 'hospital' ? 'the waiting list office' : hospital?.icb?.name} fileName={who === 'hospital' ? `request-to-move-hospital-${today}.txt` : `request-to-icb-${today}.txt`} easy={easy} onCopied={toast}
           onSent={() => { addLog({ date: today, kind: who === 'hospital' ? 'move' : 'icb', how: 'email', note: msg.subject }); toast('Added to your record. We\'ll suggest when to chase it.') }} />
         {lastAsk && (

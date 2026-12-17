@@ -130,3 +130,15 @@ export function mailto(to: string, m: Message): string {
 }
 
 export const asText = (m: Message) => `Subject: ${m.subject}\n\n${m.body}\n`
+
+/**
+ * For a carer or family member sending the message for the patient: the message stays in the patient's voice,
+ * with a short covering line at the top and a note at the end saying who sent it.
+ */
+export function withHelper(m: Message, d: Details, helper: string): Message {
+  const who = clean(d.name) || 'the patient named below'
+  const by = clean(helper) || '[your name]'
+  const [first, ...rest] = m.body.split('\n\n')
+  const cover = `I am ${by}, and I am helping ${who} with this message, with their permission. The message below is written for them.`
+  return { subject: m.subject, body: [first, cover, ...rest, `Sent on their behalf by ${by}.`].join('\n\n') }
+}

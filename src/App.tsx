@@ -9,6 +9,8 @@ import { CheckIn } from './views/CheckIn'
 import { LetterDecoder } from './views/LetterDecoder'
 import { MoveHospital } from './views/MoveHospital'
 import { Icon } from './Icon'
+import { Explain } from './Explain'
+import { weeklyFocus } from './lib/focus'
 import { buildIcs, planReminders } from './lib/ics'
 import { daysUntil, emptyState, formatDate, loadState, localDate, newId, saveState, type State } from './lib/storage'
 import { AccessibilityStatement, Privacy } from './pages'
@@ -234,10 +236,11 @@ export default function App() {
             </main>
           ) : route === 'prepare' ? (
             <main id="main" className="wrap" tabIndex={-1}>
-              <h1 className="page-h">{s.easyRead ? 'Get ready for your operation' : 'Get ready while you wait'}</h1>
+              <h1 className="page-h">{s.forOther ? 'Help them get ready' : s.easyRead ? 'Get ready for your operation' : 'Get ready while you wait'}</h1>
+              {s.forOther && <HelperNote />}
               <p className="lead">{s.easyRead ? 'People who get ready have fewer problems and get better faster.' : 'People who prepare for surgery tend to have fewer complications and recover faster.'}</p>
               <section className="panel" aria-labelledby="h-proc">
-                <h2 id="h-proc">Which operation are you waiting for?</h2>
+                <h2 id="h-proc">{s.forOther ? 'Which operation are they waiting for?' : 'Which operation are you waiting for?'}</h2>
                 <p className="sub">Not listed? Choose "Other planned surgery". The general advice applies to almost everyone.</p>
                 <div className="procs" role="group" aria-labelledby="h-proc">
                   {offered.map((p) => (
@@ -275,6 +278,7 @@ export default function App() {
           ) : route === 'todo' ? (
             <main id="main" className="wrap" tabIndex={-1}>
               <h1 className="page-h">To do</h1>
+              {s.forOther && <HelperNote />}
               <section className="panel" aria-labelledby="h-check">
                 <div className="todo-head">
                   <h2 id="h-check">My checklist</h2>
@@ -335,6 +339,10 @@ export default function App() {
           ) : route === 'more' ? (
             <main id="main" className="wrap" tabIndex={-1}>
               <h1 className="page-h">More</h1>
+              <section className="panel" aria-labelledby="h-who">
+                <h2 id="h-who">Who is the operation for?</h2>
+                <WhoFor value={s.forOther} onChange={(v) => setS((p) => ({ ...p, forOther: v }))} />
+              </section>
               <section className="panel" aria-labelledby="h-view">
                 <h2 id="h-view">Reading</h2>
                 <div className="actions">{sizeBtn('chip')}{easyBtn('chip')}</div>
@@ -361,11 +369,12 @@ export default function App() {
         {TABS.map(([r, label, ic]) => <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={section === r ? 'page' : undefined}><Icon name={ic} size={24} /><span>{label}</span></a>)}
       </nav>
 
+      {!s.onboarded && <Welcome s={s} setS={setS} />}
       <dialog ref={dlg} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Clear everything?</h2>
         <p>This removes your ticks, your own items, your operation, your dates, your hospital card, your details for messages and your record of replies from this device.</p>
         <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { setS(emptyState()); setTab('gen'); dlg.current?.close(); setToast('Everything has been cleared.') }}>Clear everything</button>
+          <button type="button" className="btn danger" onClick={() => { setS({ ...emptyState(), onboarded: true }); setTab('gen'); dlg.current?.close(); setToast('Everything has been cleared.') }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => dlg.current?.close()}>Cancel</button>
         </div>
       </dialog>
@@ -417,8 +426,10 @@ function Today({ s, today, proc, checks, doneCount, onToggle, safety }: { s: Sta
   const days = s.surgeryDate ? daysUntil(s.surgeryDate) : null
   const order = ['Now', 'Before', 'Week before', 'Day before', 'Mine']
   const next = checks.filter((c) => !s.done[c.id]).sort((a, b) => order.indexOf(a.w) - order.indexOf(b.w)).slice(0, 3)
-  const headline = days !== null && days >= 0 ? (days === 0 ? 'Your operation is today' : `${days} day${days === 1 ? '' : 's'} to your operation`)
-    : weeks !== null ? `Week ${weeks + 1} of your wait` : easy ? 'Get ready for your operation' : 'Get ready while you wait'
+  const your = s.forOther ? 'their' : 'your'
+  const headline = days !== null && days >= 0 ? (days === 0 ? `${s.forOther ? 'Their' : 'Your'} operation is today` : `${days} day${days === 1 ? '' : 's'} to ${your} operation`)
+    : weeks !== null ? `Week ${weeks + 1} of ${your} wait` : s.forOther ? 'Help them get ready' : easy ? 'Get ready for your operation' : 'Get ready while you wait'
+  const focus = weeklyFocus(today, s.surgeryDate, { easy, forOther: s.forOther })
   const sub = days !== null && days >= 0 ? `${proc ? `${proc}, ` : ''}${formatDate(s.surgeryDate)}` : weeks !== null ? `Referred ${formatDate(s.referralDate)}${proc ? `. ${proc}` : ''}` : (easy ? 'Add your dates to see your wait.' : 'Add your referral date to see your wait at a glance.')
   return (
     <main id="main" className="wrap today" tabIndex={-1}>
@@ -428,6 +439,15 @@ function Today({ s, today, proc, checks, doneCount, onToggle, safety }: { s: Sta
         {(s.referralDate || s.surgeryDate) ? <Journey referral={stage === 'future' ? '' : s.referralDate} surgery={s.surgeryDate} today={today} easy={easy} />
           : <a className="btn on-brand" href="#wait/refDate">Add my dates<Icon name="arrowR" size={20} /></a>}
         {stage === 'over18' && <a className="hero-flag" href="#move">You've waited over 18 weeks. You can ask to be treated sooner somewhere else.</a>}
+      </section>
+
+      <section className="focus" aria-labelledby="h-focus">
+        <span className="focus-ic" aria-hidden="true"><Icon name="today" size={26} /></span>
+        <div>
+          <h2 id="h-focus">{focus.title}</h2>
+          <p><Explain text={focus.text} /></p>
+          <a href={focus.href}>{focus.link}</a>
+        </div>
       </section>
 
       <div className="today-grid">
@@ -493,7 +513,7 @@ function Tips({ tips, ...lp }: ListenProps & { tips: Tip[] }) {
             <span className="ic"><Icon name={t.ic} /></span>
             <div>
               <div className="tip-top"><strong>{t.t}</strong><ListenButton id={`tip-${t.t}-${i}`} label={t.t} text={`${t.t}. ${body}`} {...lp} /></div>
-              <p className={lp.easy ? 'easy' : undefined}>{body}</p>
+              <p className={lp.easy ? 'easy' : undefined}><Explain text={body} /></p>
               {!lp.easy && <p className="srcline">Source: {t.src.map((id) => SOURCES[id].org).filter((v, j, a) => a.indexOf(v) === j).join('; ')}</p>}
             </div>
           </li>
@@ -545,5 +565,70 @@ function HospitalCard({ h, proc, easy }: { h: Hospital; proc: string | null; eas
         </>
       )}
     </section>
+  )
+}
+
+function HelperNote() {
+  return <p className="helper-note"><Icon name="prepare" size={20} /><span>You're helping someone else. Where the advice says "you", it means the person having the operation.</span></p>
+}
+
+function WhoFor({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <fieldset className="who">
+      <legend className="vh">Who is the operation for?</legend>
+      <label className="who-opt"><input type="radio" name="who" checked={!value} onChange={() => onChange(false)} /><span><strong>Me</strong>I'm the one having the operation</span></label>
+      <label className="who-opt"><input type="radio" name="who" checked={value} onChange={() => onChange(true)} /><span><strong>Someone I'm helping</strong>A family member, friend or person I care for</span></label>
+    </fieldset>
+  )
+}
+
+function Welcome({ s, setS }: { s: State; setS: (fn: (p: State) => State) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const head = useRef<HTMLHeadingElement>(null)
+  const [step, setStep] = useState(0)
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
+  useEffect(() => { head.current?.focus() }, [step])
+  const finish = () => { ref.current?.close(); setS((p) => ({ ...p, onboarded: true })) }
+  const steps = [
+    { h: 'Get ready for your operation', body: (
+      <ul className="w-list">
+        <li><Icon name="prepare" size={22} /><span>Simple, trusted steps to get fitter and ready while you wait</span></li>
+        <li><Icon name="letter" size={22} /><span>Help with hospital letters and "do you still need treatment?" messages</span></li>
+        <li><Icon name="calendar" size={22} /><span>Reminders on your own calendar, and a plan you can print</span></li>
+      </ul>
+    ) },
+    { h: 'Private and safe', body: (
+      <ul className="w-list">
+        <li><Icon name="done" size={22} /><span>Everything stays on this device. There's no account and nothing is sent to us.</span></li>
+        <li><Icon name="alert" size={22} /><span>This is general information. Always follow your own hospital's instructions.</span></li>
+        <li><Icon name="hospital" size={22} /><span>It's free and independent. It isn't run by the NHS.</span></li>
+      </ul>
+    ) },
+    { h: 'A couple of choices', body: (
+      <>
+        <p className="w-q">Who is the operation for?</p>
+        <WhoFor value={s.forOther} onChange={(v) => setS((p) => ({ ...p, forOther: v }))} />
+        <p className="w-q">Reading</p>
+        <div className="actions">
+          <button type="button" className="chip" aria-pressed={s.largeText} onClick={() => setS((p) => ({ ...p, largeText: !p.largeText }))}><Icon name="text" size={20} /><span>Larger text</span></button>
+          <button type="button" className="chip" aria-pressed={s.easyRead} onClick={() => setS((p) => ({ ...p, easyRead: !p.easyRead }))}><Icon name="doc" size={20} /><span>Easy read</span></button>
+        </div>
+        <p className="hint">You can change these at any time under More.</p>
+      </>
+    ) },
+  ]
+  const st = steps[step]
+  return (
+    <dialog ref={ref} className="welcome" aria-labelledby="w-h" onCancel={(e) => { e.preventDefault(); finish() }}>
+      <div className="w-top"><img src="/logo.svg" width="44" height="44" alt="" /><button type="button" className="w-skip" onClick={finish}>Skip</button></div>
+      <p className="w-dots"><span className="vh">Step {step + 1} of {steps.length}</span>{steps.map((_, i) => <span key={i} className={i === step ? 'on' : ''} aria-hidden="true" />)}</p>
+      <h2 id="w-h" ref={head} tabIndex={-1}>{st.h}</h2>
+      <div className="w-body">{st.body}</div>
+      <div className="w-nav">
+        {step > 0 ? <button type="button" className="btn secondary" onClick={() => setStep(step - 1)}>Back</button> : <span />}
+        {step < steps.length - 1 ? <button type="button" className="btn" onClick={() => setStep(step + 1)}>Next<Icon name="arrowR" size={20} /></button>
+          : <button type="button" className="btn" onClick={finish}>Start<Icon name="arrowR" size={20} /></button>}
+      </div>
+    </dialog>
   )
 }

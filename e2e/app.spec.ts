@@ -8,8 +8,59 @@ const isoDaysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() 
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('readyforsurgery-v2', JSON.stringify({ onboarded: true })) })
   await page.reload()
+})
+
+test.describe('welcome and helpers', () => {
+  test('welcome screens set up a carer, with larger text', async ({ page }) => {
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await expect(page.getByRole('dialog', { name: 'Get ready for your operation' })).toBeVisible()
+    expect(await axe(page)).toEqual([])
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { name: 'Private and safe' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('dialog').getByLabel(/Someone I'm helping/).check()
+    await page.getByRole('dialog').getByRole('button', { name: 'Larger text' }).click()
+    expect(await axe(page)).toEqual([])
+    await page.getByRole('button', { name: 'Start' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-size', 'large')
+    await expect(page.getByRole('heading', { level: 1, name: 'Help them get ready' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('this week focus follows the operation date', async ({ page }) => {
+    const d = new Date(); d.setDate(d.getDate() + 5)
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    await expect(page.getByRole('heading', { name: /^This week: / })).toBeVisible()
+    await page.evaluate((v) => localStorage.setItem('readyforsurgery-v2', JSON.stringify({ onboarded: true, surgeryDate: v })), iso)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'This week: get ready to go in' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'See the checklist' })).toHaveAttribute('href', '#todo')
+    expect(await axe(page)).toEqual([])
+  })
+
+  test('jargon in the advice can be tapped', async ({ page }) => {
+    await page.goto('/#prepare')
+    const t = page.getByRole('button', { name: 'units', exact: true }).first()
+    await t.click()
+    await expect(page.getByRole('note').filter({ hasText: /measure of alcohol/ })).toBeVisible()
+    expect(await axe(page)).toEqual([])
+  })
+
+  test('a helper sends messages on the patient\'s behalf', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('readyforsurgery-v2', JSON.stringify({ onboarded: true, forOther: true })))
+    await page.goto('/#checkin')
+    await page.reload()
+    await page.getByLabel('Yes, I still need my treatment').check()
+    await page.getByLabel("Your name (you're helping)").fill('Ade Smith')
+    await page.getByLabel('Their full name').fill('Jane Smith')
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue(/I am Ade Smith, and I am helping Jane Smith with this message[\s\S]*Sent on their behalf by Ade Smith\.$/)
+    expect(await axe(page)).toEqual([])
+  })
 })
 
 test('home page is accessible in normal and large text', async ({ page }) => {

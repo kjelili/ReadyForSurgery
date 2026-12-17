@@ -33,13 +33,16 @@ export interface State {
   rememberDetails: boolean // details are only saved on this device when true
   log: LogEntry[]
   move: { travel: Travel; independent: boolean; transport: string }
+  onboarded: boolean // has seen the welcome screens
+  forOther: boolean // a carer or family member is using the app for someone else
+  helperName: string // the helper's own name, for messages sent on the patient's behalf
 }
 
 export const STORAGE_KEY = 'readyforsurgery-v2'
 const LEGACY_KEY = 'readyforsurgery-v1' // static v0 site; migrated on first load
 const MAX_CUSTOM = 50
 
-export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false, referralDate: '', shortNotice: false, card: emptyCard(), details: emptyDetails(), rememberDetails: false, log: [], move: { travel: '50', independent: true, transport: '' } })
+export const emptyState = (): State => ({ proc: null, done: {}, qsel: {}, customChecks: [], customQs: [], surgeryDate: '', largeText: false, easyRead: false, referralDate: '', shortNotice: false, card: emptyCard(), details: emptyDetails(), rememberDetails: false, log: [], move: { travel: '50', independent: true, transport: '' }, onboarded: false, forOther: false, helperName: '' })
 
 const KNOWN_IDS = new Set<string>([
   ...GENERAL_CHECK.map((c) => c.id), ...GENERAL_QS.map((q) => q.id),
@@ -98,6 +101,9 @@ export function sanitise(raw: unknown): State {
   s.log = sanitiseLog(r.log)
   const mv = (r.move && typeof r.move === 'object' ? r.move : {}) as Record<string, unknown>
   s.move = { travel: mv.travel === '100' || mv.travel === 'any' ? mv.travel : '50', independent: mv.independent !== false, transport: txt(mv.transport, 200) }
+  s.onboarded = r.onboarded === true
+  s.forOther = r.forOther === true
+  s.helperName = s.rememberDetails ? txt(r.helperName, 80) : '' // a name: kept only if the user asked
   return s
 }
 
@@ -111,7 +117,7 @@ export function loadState(st: Store | undefined = safe()): State {
   } catch { return emptyState() }
 }
 export function saveState(s: State, st: Store | undefined = safe()): void {
-  const out = s.rememberDetails ? s : { ...s, details: emptyDetails() }
+  const out = s.rememberDetails ? s : { ...s, details: emptyDetails(), helperName: '' }
   try { st?.setItem(STORAGE_KEY, JSON.stringify(out)) } catch { /* keep working in memory */ }
 }
 

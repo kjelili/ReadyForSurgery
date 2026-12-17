@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { newLogId, type Details, type LogEntry } from '../lib/details'
 import type { Hospital } from '../lib/hospital'
 import { checkinMessage, type CheckinStatus, type NoNeedReason } from '../lib/messages'
+import { withHelper, type Message } from '../lib/messages'
 import { checkMessage } from '../lib/scam'
 import type { State } from '../lib/storage'
 import { DetailsForm, MessageBox, ReplyLog } from './shared'
@@ -27,7 +28,8 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
   const [pasted, setPasted] = useState('')
   const scan = pasted.trim() ? checkMessage(pasted) : null
   const extras = { shortNotice: s.shortNotice, unavailable: s.card.unavailable, access: [s.card.access, s.card.language ? `${s.card.language} interpreter` : ''].filter(Boolean).join('; '), referral: s.referralDate }
-  const msg = status && (status !== 'noneed' || sure) ? checkinMessage(status, s.details, extras, { reason, changes, newContact }) : null
+  const helped = (m: Message) => (s.forOther ? withHelper(m, s.details, s.helperName) : m)
+  const msg = status && (status !== 'noneed' || sure) ? helped(checkinMessage(status, s.details, extras, { reason, changes, newContact })) : null
   const setDetails = (details: Details) => set((p) => ({ ...p, details }))
   const addLog = (e: Omit<LogEntry, 'id'>) => set((p) => ({ ...p, log: [...p.log, { ...e, id: newLogId() }] }))
 
@@ -96,7 +98,7 @@ export function CheckIn({ s, today, hospital, set, toast }: Props) {
           </>
         )}
 
-        {status && <DetailsForm d={s.details} remember={s.rememberDetails} easy={easy} today={today} onChange={setDetails} onRemember={(v) => set((p) => ({ ...p, rememberDetails: v }))} />}
+        {status && <DetailsForm d={s.details} remember={s.rememberDetails} easy={easy} today={today} onChange={setDetails} onRemember={(v) => set((p) => ({ ...p, rememberDetails: v }))} forOther={s.forOther} helper={s.helperName} onHelper={(v) => set((p) => ({ ...p, helperName: v }))} />}
         {status && !s.referralDate && <p className="hint">Tip: add your referral date on the <a href="#wait/refDate">Your dates</a> page and it will be included.</p>}
         {msg && (
           <MessageBox m={msg} to={hospital?.waitingListEmail} toLabel="the waiting list office" fileName={`reply-to-hospital-${today}.txt`} easy={easy} onCopied={toast}
